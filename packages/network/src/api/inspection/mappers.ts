@@ -13,6 +13,8 @@ import {
   Image,
   ImageRegion,
   Inspection,
+  InspectionCompliances,
+  InspectionComplianceStatus,
   MileageUnit,
   MonkEntityType,
   Part,
@@ -42,6 +44,7 @@ import {
   ApiHinlTaskPostComponent,
   ApiImageRegion,
   ApiImagesOCRTaskPostComponent,
+  ApiInspectionComplianceResults,
   ApiInspectionGet,
   ApiInspectionPost,
   ApiOdometerTaskPostComponent,
@@ -391,6 +394,29 @@ function mapWheelAnalysis(
   );
 }
 
+function mapInspectionCompliances(
+  compliances?: ApiInspectionComplianceResults | null,
+): InspectionCompliances | undefined {
+  if (!compliances) {
+    return undefined;
+  }
+  const coverageByAngle = compliances.compliance_issues?.completeness?.coverage_by_angle;
+  return {
+    status: compliances.compliance_status as InspectionComplianceStatus,
+    issues: coverageByAngle
+      ? {
+          completeness: {
+            coverageByAngle: coverageByAngle.map((sector) => ({
+              start: sector.start,
+              end: sector.end,
+              isCovered: sector.is_covered,
+            })),
+          },
+        }
+      : undefined,
+  };
+}
+
 function mapInspection(
   response: ApiInspectionGet | ApiAllInspectionsVerboseGet,
   ids: {
@@ -421,6 +447,8 @@ function mapInspection(
       type: response.inspection_type,
     }),
     additionalData: response.additional_data,
+    compliances:
+      'compliances' in response ? mapInspectionCompliances(response.compliances) : undefined,
   };
 }
 
@@ -699,6 +727,7 @@ export function mapApiInspectionPost(options: CreateInspectionOptions): ApiInspe
       : undefined,
     damage_severity: options.enablePricingV1 === false ? undefined : { output_format: 'default' },
     inspection_type: options.type,
+    capture_mode: options.isVideoCapture ? 'video' : 'photo',
     additional_data: {
       user_agent: navigator.userAgent,
       connection: navigator.connection,

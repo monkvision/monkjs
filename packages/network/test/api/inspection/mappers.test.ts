@@ -22,6 +22,21 @@ describe('Inspection API Mappers', () => {
       const result = mapApiInspectionGet(apiInspectionGetData as unknown as ApiInspectionGet, '');
       expect(result).toEqual(apiInspectionGetMapped);
     });
+
+    it('should map compliances to undefined when the API returns no compliances', () => {
+      const data = { ...apiInspectionGetData, compliances: null };
+      const result = mapApiInspectionGet(data as unknown as ApiInspectionGet, '');
+      expect(result.inspections[0].compliances).toBeUndefined();
+    });
+
+    it('should map compliances without issues when the completeness details are missing', () => {
+      const data = {
+        ...apiInspectionGetData,
+        compliances: { compliance_status: 'compliant' },
+      };
+      const result = mapApiInspectionGet(data as unknown as ApiInspectionGet, '');
+      expect(result.inspections[0].compliances).toEqual({ status: 'compliant', issues: undefined });
+    });
   });
 
   describe('ApiInspectionPost mapper', () => {
@@ -30,6 +45,14 @@ describe('Inspection API Mappers', () => {
       (apiInspectionPostMapped.additional_data as any).user_agent = expect.any(String);
       (apiInspectionPostMapped.additional_data as any).monk_sdk_version = sdkVersion;
       expect(result).toEqual(apiInspectionPostMapped);
+    });
+
+    it('should map the capture mode to photo when isVideoCapture is not set', () => {
+      const result = mapApiInspectionPost({
+        ...apiInspectionPostData,
+        isVideoCapture: undefined,
+      } as CreateInspectionOptions);
+      expect(result.capture_mode).toEqual('photo');
     });
   });
 

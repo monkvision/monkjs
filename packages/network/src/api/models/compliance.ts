@@ -76,3 +76,22 @@ export interface ApiImageComplianceResults {
   should_retake?: boolean;
   coverage_analysis?: ApiCoverageAnalysis;
 }
+
+export type ApiInspectionComplianceStatus = 'compliant' | 'non_compliant' | 'unknown';
+
+export interface ApiInspectionComplianceCoverageSector {
+  start: number;
+  end: number;
+  is_covered: boolean;
+}
+
+export interface ApiInspectionComplianceIssues {
+  completeness?: {
+    coverage_by_angle: ApiInspectionComplianceCoverageSector[];
+  };
+}
+
+export interface ApiInspectionComplianceResults {
+  compliance_status: ApiInspectionComplianceStatus;
+  compliance_issues?: ApiInspectionComplianceIssues;
+}

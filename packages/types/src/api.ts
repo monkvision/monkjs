@@ -214,7 +214,9 @@ export interface CreateInspectionOptions {
    */
   enablePricingV1?: boolean;
   /**
-   * Boolean indicating if the inspection to create will be used with the VideoCapture workflow or not.
+   * Boolean indicating if the inspection to create will be used with the VideoCapture workflow or not. This also
+   * affects how the compliance task behaves on the API side (see the `compliances` field on the `Inspection` entity
+   * for video mode results).
    *
    * @default false
    */

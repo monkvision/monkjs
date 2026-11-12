@@ -1,4 +1,5 @@
 import type { ApiAdditionalData } from './common';
+import type { ApiInspectionComplianceResults } from './compliance';
 import { ApiDamages, ApiDamageSimplifiedGet } from './damage';
 import { ApiImage, ApiImagePost, ApiImages } from './image';
 import { ApiParts, ApiPartSimplifiedGet } from './part';
@@ -28,6 +29,7 @@ export interface ApiInspectionGet {
   wheel_analysis?: ApiWheelAnalysis;
   inspection_type?: string;
   additional_data?: ApiInspectioAdditionalData;
+  compliances?: ApiInspectionComplianceResults | null;
 }
 
 export type ApiPaginationOrder = 'asc' | 'desc';
@@ -91,4 +93,5 @@ export interface ApiInspectionPost {
   vehicle?: ApiVehiclePostPatch;
   damage_severity?: ApiDamageSeverity;
   inspection_type?: string;
+  capture_mode?: 'photo' | 'video';
 }
