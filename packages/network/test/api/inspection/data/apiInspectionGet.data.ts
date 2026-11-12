@@ -287,6 +287,21 @@ export default {
         },
         use_dynamic_crops: true,
       },
+      compliances: {
+        status: 'non_compliant',
+        issues: {
+          completeness: {
+            coverageByAngle: [
+              { start: -30.0, end: 30.0, isCovered: true },
+              { start: 30.0, end: 90.0, isCovered: true },
+              { start: 90.0, end: 150.0, isCovered: false },
+              { start: 150.0, end: 210.0, isCovered: true },
+              { start: 210.0, end: 270.0, isCovered: true },
+              { start: 270.0, end: 330.0, isCovered: true },
+            ],
+          },
+        },
+      },
     },
   ],
   parts: [
