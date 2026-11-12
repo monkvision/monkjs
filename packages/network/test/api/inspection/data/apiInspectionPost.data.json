@@ -59,6 +59,7 @@
   "damage_severity": {
     "output_format": "default"
   },
+  "capture_mode": "video",
   "additional_data": {
     "damage_detection_version": "v2",
     "use_dynamic_crops": true,
