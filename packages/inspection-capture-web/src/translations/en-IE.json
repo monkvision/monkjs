@@ -129,6 +129,23 @@
       "title": "Vehicle video complete",
       "text": "Next, take a few photos to capture details and finish the inspection.",
       "button": "Start Photo Capture"
+    },
+    "compliance": {
+      "checking": "Checking vehicle coverage…",
+      "result": {
+        "compliant": "The video covers the entire vehicle.",
+        "nonCompliant": "Some areas of the vehicle were not covered: {{sectors}}",
+        "unknown": "We couldn't verify full coverage in time.",
+        "continue": "Continue"
+      },
+      "sectors": {
+        "front": "Front",
+        "frontRight": "Front right",
+        "rearRight": "Rear right",
+        "rear": "Rear",
+        "rearLeft": "Rear left",
+        "frontLeft": "Front left"
+      }
     }
   },
   "orientationEnforcer": {
