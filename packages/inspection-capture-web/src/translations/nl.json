@@ -129,6 +129,23 @@
       "title": "Voertuigvideo voltooid",
       "text": "Maak vervolgens een paar foto's om details vast te leggen en de inspectie af te ronden.",
       "button": "Foto-opname starten"
+    },
+    "compliance": {
+      "checking": "Dekking van het voertuig controleren…",
+      "result": {
+        "compliant": "De video dekt het hele voertuig.",
+        "nonCompliant": "Sommige delen van het voertuig zijn niet gedekt: {{sectors}}",
+        "unknown": "We konden de volledige dekking niet op tijd verifiëren.",
+        "continue": "Doorgaan"
+      },
+      "sectors": {
+        "front": "Voorkant",
+        "frontRight": "Voorkant rechts",
+        "rearRight": "Achterkant rechts",
+        "rear": "Achterkant",
+        "rearLeft": "Achterkant links",
+        "frontLeft": "Voorkant links"
+      }
     }
   },
   "orientationEnforcer": {

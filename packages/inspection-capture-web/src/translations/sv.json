@@ -129,6 +129,23 @@
       "title": "Fordonsvideo slutförd",
       "text": "Ta sedan några foton för att fånga detaljer och avsluta inspektionen.",
       "button": "Starta fototagning"
+    },
+    "compliance": {
+      "checking": "Kontrollerar fordonets täckning…",
+      "result": {
+        "compliant": "Videon täcker hela fordonet.",
+        "nonCompliant": "Vissa delar av fordonet täcktes inte: {{sectors}}",
+        "unknown": "Vi kunde inte bekräfta fullständig täckning i tid.",
+        "continue": "Fortsätt"
+      },
+      "sectors": {
+        "front": "Fram",
+        "frontRight": "Fram höger",
+        "rearRight": "Bak höger",
+        "rear": "Bak",
+        "rearLeft": "Bak vänster",
+        "frontLeft": "Fram vänster"
+      }
     }
   },
   "orientationEnforcer": {
