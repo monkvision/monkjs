@@ -1,7 +1,10 @@
-const { FastMovementType } = jest.requireActual('../../src/VideoCapture/hooks');
+const { FastMovementType, getCoverageSectorLabelKey } = jest.requireActual(
+  '../../src/VideoCapture/hooks',
+);
 
 jest.mock('../../src/VideoCapture/hooks', () => ({
   FastMovementType,
+  getCoverageSectorLabelKey,
   useFastMovementsDetection: jest.fn(() => ({
     onDeviceOrientationEvent: jest.fn(),
     onSelectedFrameScore: jest.fn(),
@@ -12,6 +15,11 @@ jest.mock('../../src/VideoCapture/hooks', () => ({
   useHybridVideoState: jest.fn(() => ({
     enableHybridVideo: false,
     photoCaptureConfig: null,
+  })),
+  useVideoComplianceCheck: jest.fn(() => ({
+    checkCompliance: jest.fn(),
+    isChecking: false,
+    result: undefined,
   })),
 }));
 jest.mock('../../src/hooks', () => ({
@@ -35,17 +43,24 @@ jest.mock('../../src/PhotoCapture/PhotoCapture', () => ({
   PhotoCapture: jest.fn(() => <></>),
 }));
 
-import { expectPropsOnChildMock } from '@monkvision/test-utils';
+import { expectPropsOnChildMock, flushPromises } from '@monkvision/test-utils';
 import { useDeviceOrientation } from '@monkvision/common';
 import { InspectionGallery } from '@monkvision/common-ui-web';
-import { DeviceOrientation, TaskName, VehicleType, VideoUploadStrategy } from '@monkvision/types';
-import { act, render } from '@testing-library/react';
+import {
+  DeviceOrientation,
+  InspectionComplianceStatus,
+  TaskName,
+  VehicleType,
+  VideoUploadStrategy,
+} from '@monkvision/types';
+import { act, render, screen } from '@testing-library/react';
 import { Camera } from '@monkvision/camera-web';
 import { VideoCapture, VideoCaptureProps } from '../../src';
 import {
   useFastMovementsDetection,
   useHybridVideoState,
   useGetInspection,
+  useVideoComplianceCheck,
 } from '../../src/VideoCapture/hooks';
 import { useStartTasksOnComplete } from '../../src/hooks';
 import { VideoCapturePermissions } from '../../src/VideoCapture/VideoCapturePermissions';
@@ -575,6 +590,120 @@ describe('VideoCapture component', () => {
       });
 
       expect(InspectionGallery).not.toHaveBeenCalled();
+
+      unmount();
+    });
+  });
+
+  describe('video compliance check', () => {
+    beforeEach(() => {
+      (useHybridVideoState as jest.Mock).mockReturnValue({
+        enableHybridVideo: false,
+        photoCaptureConfig: null,
+      });
+    });
+
+    function navigateToCaptureCompletion(): () => void {
+      const { onSuccess } = (VideoCapturePermissions as jest.Mock).mock.calls[0][0];
+      act(() => {
+        onSuccess();
+      });
+
+      const { onClose } = (VideoCaptureTutorial as jest.Mock).mock.calls[0][0];
+      act(() => {
+        onClose();
+      });
+
+      return (Camera as jest.Mock).mock.calls[0][0].hudProps.onComplete;
+    }
+
+    it('should pass the inspectionId and apiConfig to useVideoComplianceCheck', () => {
+      const props = createProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+
+      expect(useVideoComplianceCheck).toHaveBeenCalledWith({
+        inspectionId: props.inspectionId,
+        apiConfig: props.apiConfig,
+      });
+
+      unmount();
+    });
+
+    it('should call checkCompliance instead of onComplete once the inspection tasks have started', async () => {
+      const checkCompliance = jest.fn();
+      (useVideoComplianceCheck as jest.Mock).mockReturnValue({
+        checkCompliance,
+        isChecking: false,
+        result: undefined,
+      });
+      const props = createProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+      const onCaptureComplete = navigateToCaptureCompletion();
+
+      act(() => {
+        onCaptureComplete();
+      });
+      await flushPromises();
+
+      expect(checkCompliance).toHaveBeenCalled();
+      expect(props.onComplete).not.toHaveBeenCalled();
+
+      unmount();
+    });
+
+    it('should render a checking overlay while the compliance result is being checked', () => {
+      (useVideoComplianceCheck as jest.Mock).mockReturnValue({
+        checkCompliance: jest.fn(),
+        isChecking: true,
+        result: undefined,
+      });
+      const props = createProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+
+      expect(screen.getByTestId('compliance-checking-overlay')).toBeDefined();
+
+      unmount();
+    });
+
+    it('should not render the result dialog while there is no compliance result', () => {
+      (useVideoComplianceCheck as jest.Mock).mockReturnValue({
+        checkCompliance: jest.fn(),
+        isChecking: false,
+        result: undefined,
+      });
+      const props = createProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+
+      expect(screen.queryByTestId('backdrop')).toBeNull();
+
+      unmount();
+    });
+
+    it('should render the result dialog and call onComplete when the user confirms it', () => {
+      (useVideoComplianceCheck as jest.Mock).mockReturnValue({
+        checkCompliance: jest.fn(),
+        isChecking: false,
+        result: {
+          status: InspectionComplianceStatus.NON_COMPLIANT,
+          issues: {
+            completeness: {
+              coverageByAngle: [
+                { start: -30, end: 30, isCovered: true },
+                { start: 90, end: 150, isCovered: false },
+              ],
+            },
+          },
+        },
+      });
+      const props = createProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+
+      expect(screen.getByTestId('backdrop')).toBeDefined();
+      act(() => {
+        screen.getByRole('button').click();
+      });
+
+      expect(props.onComplete).toHaveBeenCalled();
 
       unmount();
     });

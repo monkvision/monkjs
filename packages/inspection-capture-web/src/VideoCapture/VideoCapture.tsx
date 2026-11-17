@@ -5,24 +5,58 @@ import {
   usePreventExit,
 } from '@monkvision/common';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Camera, CameraHUDProps } from '@monkvision/camera-web';
 import { MonkApiConfig } from '@monkvision/network';
 import {
+  ColorProp,
+  InspectionComplianceStatus,
   TaskName,
   VideoUploadStrategy,
   type BaseVideoCaptureConfig,
   type VideoCaptureHybridConfig,
 } from '@monkvision/types';
 import { useMonitoring } from '@monkvision/monitoring';
-import { InspectionGallery } from '@monkvision/common-ui-web';
-import { styles } from './VideoCapture.styles';
+import { BackdropDialog, IconName, InspectionGallery, Spinner } from '@monkvision/common-ui-web';
+import { styles, useVideoCaptureStyles } from './VideoCapture.styles';
 import { VideoCapturePermissions } from './VideoCapturePermissions';
 import { VideoCaptureHUD, VideoCaptureHUDProps } from './VideoCaptureHUD';
 import { useStartTasksOnComplete } from '../hooks';
-import { useFastMovementsDetection, useGetInspection, useHybridVideoState } from './hooks';
+import {
+  getCoverageSectorLabelKey,
+  useFastMovementsDetection,
+  useGetInspection,
+  useHybridVideoState,
+  useVideoComplianceCheck,
+} from './hooks';
 import { VideoCaptureTutorial } from './VideoCaptureTutorial';
 import { PhotoCapture, PhotoCaptureProps } from '../PhotoCapture/PhotoCapture';
 import { VideoCaptureScreen } from './types';
+
+function getComplianceResultIcon(status?: InspectionComplianceStatus): {
+  icon: IconName;
+  color: ColorProp;
+} {
+  switch (status) {
+    case InspectionComplianceStatus.COMPLIANT:
+      return { icon: 'check-circle', color: 'success' };
+    case InspectionComplianceStatus.NON_COMPLIANT:
+      return { icon: 'error-outline', color: 'alert' };
+    default:
+      return { icon: 'warning-outline', color: 'caution' };
+  }
+}
+
+function getComplianceResultMessageKey(status?: InspectionComplianceStatus): string {
+  switch (status) {
+    case InspectionComplianceStatus.COMPLIANT:
+      return 'video.compliance.result.compliant';
+    case InspectionComplianceStatus.NON_COMPLIANT:
+      return 'video.compliance.result.nonCompliant';
+    default:
+      return 'video.compliance.result.unknown';
+  }
+}
 
 /**
  * Base props shared by all VideoCapture configurations.
@@ -94,6 +128,8 @@ export function VideoCapture(props: VideoCaptureProps) {
     showCloseVideoButton,
   } = props;
   useI18nSync(lang);
+  const { t } = useTranslation();
+  const { complianceCheckOverlayStyle, complianceCheckLabelStyle } = useVideoCaptureStyles();
   const [screen, setScreen] = useState(VideoCaptureScreen.PERMISSIONS);
   const [isRecording, setIsRecording] = useState(false);
   const { handleError } = useMonitoring();
@@ -138,11 +174,17 @@ export function VideoCapture(props: VideoCaptureProps) {
     loading: startTasksLoading,
   });
 
+  const {
+    checkCompliance,
+    isChecking: isCheckingCompliance,
+    result: complianceResult,
+  } = useVideoComplianceCheck({ inspectionId, apiConfig });
+
   const handleInspectionCompleted = () => {
     startTasks()
       .then(() => {
         allowRedirect();
-        onComplete?.();
+        checkCompliance();
       })
       .catch((err) => {
         startTasksLoading.onError(err);
@@ -192,6 +234,20 @@ export function VideoCapture(props: VideoCaptureProps) {
     showCloseVideoButton,
   };
 
+  const missingCoverageSectorLabels =
+    complianceResult?.issues?.completeness?.coverageByAngle
+      .filter((sector) => !sector.isCovered)
+      .map((sector) => t(getCoverageSectorLabelKey(sector))) ?? [];
+  const { icon: complianceResultIcon, color: complianceResultIconColor } = getComplianceResultIcon(
+    complianceResult?.status,
+  );
+  const complianceResultMessage =
+    complianceResult?.status === InspectionComplianceStatus.NON_COMPLIANT
+      ? t('video.compliance.result.nonCompliant', {
+          sectors: missingCoverageSectorLabels.join(', '),
+        })
+      : t(getComplianceResultMessageKey(complianceResult?.status));
+
   return (
     <div style={styles['container']}>
       {screen === VideoCaptureScreen.PERMISSIONS && (
@@ -230,6 +286,21 @@ export function VideoCapture(props: VideoCaptureProps) {
           enableBeautyShotExtraction={enableBeautyShotExtraction}
         />
       )}
+      {isCheckingCompliance && (
+        <div style={complianceCheckOverlayStyle} data-testid='compliance-checking-overlay'>
+          <Spinner size={60} primaryColor='primary' />
+          <div style={complianceCheckLabelStyle}>{t('video.compliance.checking')}</div>
+        </div>
+      )}
+      <BackdropDialog
+        show={!!complianceResult}
+        dialogIcon={complianceResultIcon}
+        dialogIconPrimaryColor={complianceResultIconColor}
+        message={complianceResultMessage}
+        confirmLabel={t('video.compliance.result.continue')}
+        showCancelButton={false}
+        onConfirm={() => onComplete?.()}
+      />
     </div>
   );
 }

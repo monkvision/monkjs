@@ -129,6 +129,23 @@
       "title": "Køretøjsvideo fuldført",
       "text": "Tag derefter et par billeder for at fange detaljer og afslutte inspektionen.",
       "button": "Start fotooptagelse"
+    },
+    "compliance": {
+      "checking": "Kontrollerer køretøjets dækning…",
+      "result": {
+        "compliant": "Videoen dækker hele køretøjet.",
+        "nonCompliant": "Nogle områder af køretøjet blev ikke dækket: {{sectors}}",
+        "unknown": "Vi kunne ikke bekræfte fuld dækning i tide.",
+        "continue": "Fortsæt"
+      },
+      "sectors": {
+        "front": "Front",
+        "frontRight": "Front højre",
+        "rearRight": "Bagende højre",
+        "rear": "Bagende",
+        "rearLeft": "Bagende venstre",
+        "frontLeft": "Front venstre"
+      }
     }
   },
   "orientationEnforcer": {
