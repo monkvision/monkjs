@@ -23,7 +23,7 @@ import {
   Sight,
   VehicleType,
 } from '@monkvision/types';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { styles } from './PhotoCapture.styles';
 import { PhotoCaptureHUD, PhotoCaptureHUDProps } from './PhotoCaptureHUD';
@@ -151,6 +151,12 @@ export interface PhotoCaptureProps
    * @default MileageUnit.KM
    */
   odometerUnit?: MileageUnit;
+  /**
+   * Boolean indicating if the user is allowed to manually correct a VIN / odometer reading when
+   * OCR fails to confirm one, instead of only being able to retry the scan. Overrides
+   * `ocrConfig.allowManualInput` when provided.
+   */
+  allowOcrManualInput?: boolean;
 }
 
 enum PhotoCaptureScreen {
@@ -200,6 +206,7 @@ export function PhotoCapture({
   ocrConfig,
   ocrSights,
   odometerUnit,
+  allowOcrManualInput,
   ...initialCameraConfig
 }: PhotoCaptureProps) {
   useI18nSync(lang);
@@ -212,6 +219,13 @@ export function PhotoCapture({
     customComplianceThresholds,
     customComplianceThresholdsPerSight,
   });
+  const resolvedOcrConfig = useMemo(
+    () =>
+      ocrConfig && allowOcrManualInput !== undefined
+        ? { ...ocrConfig, allowManualInput: allowOcrManualInput }
+        : ocrConfig,
+    [ocrConfig, allowOcrManualInput],
+  );
   const { t } = useTranslation();
   const [currentScreen, setCurrentScreen] = useState(PhotoCaptureScreen.CAMERA);
   const analytics = useAnalytics();
@@ -402,7 +416,7 @@ export function PhotoCapture({
     enableSightTutorial,
     showSightTutorial,
     toggleSightTutorial,
-    ocrConfig,
+    ocrConfig: resolvedOcrConfig,
     ocrSights,
     odometerUnit,
     onOcrConfirm: handleOcrConfirm,

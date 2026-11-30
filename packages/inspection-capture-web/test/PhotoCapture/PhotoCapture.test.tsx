@@ -508,6 +508,42 @@ describe('PhotoCapture component', () => {
     unmount();
   });
 
+  it('should forward ocrConfig unchanged when allowOcrManualInput is not provided', () => {
+    const props = createProps();
+    const ocrConfig = {
+      recModelUrl: 'test-rec-model-url',
+      dictUrl: 'test-dict-url',
+      allowManualInput: true,
+    };
+    const { unmount } = render(<PhotoCapture {...props} ocrConfig={ocrConfig} />);
+
+    expectPropsOnChildMock(Camera, {
+      hudProps: expect.objectContaining({ ocrConfig }),
+    });
+
+    unmount();
+  });
+
+  it('should let allowOcrManualInput override ocrConfig.allowManualInput', () => {
+    const props = createProps();
+    const ocrConfig = {
+      recModelUrl: 'test-rec-model-url',
+      dictUrl: 'test-dict-url',
+      allowManualInput: true,
+    };
+    const { unmount } = render(
+      <PhotoCapture {...props} ocrConfig={ocrConfig} allowOcrManualInput={false} />,
+    );
+
+    expectPropsOnChildMock(Camera, {
+      hudProps: expect.objectContaining({
+        ocrConfig: { ...ocrConfig, allowManualInput: false },
+      }),
+    });
+
+    unmount();
+  });
+
   it('should sync the local i18n language with the one passed as a prop', () => {
     const props = createProps();
     props.lang = 'fr';

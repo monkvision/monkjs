@@ -695,4 +695,11 @@ export type LiveConfig = (PhotoCaptureAppConfig | VideoCaptureAppConfig) & {
    * @default MileageUnit.KM
    */
   odometerUnit?: MileageUnit;
+  /**
+   * Boolean indicating if the user is allowed to manually correct a VIN / odometer reading when
+   * OCR fails to confirm one, instead of only being able to retry the scan.
+   *
+   * @default false
+   */
+  allowOcrManualInput?: boolean;
 };
