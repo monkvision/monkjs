@@ -112,6 +112,7 @@ export function MonkPhotoCapturePage({ authToken }) {
 | ocrConfig                          | `PhotoCaptureOcrConfig`                      | When provided, enables live on-device OCR on the camera preview (e.g. to read a VIN or odometer). See the OCR section below for details.                                                        |          |                                              |
 | ocrSights                          | `OcrSightConfig[]`                           | Maps sight IDs to their OCR mode. The OCR overlay is only active when one of these sights is selected.                                                                                          |          |                                              |
 | odometerUnit                       | `MileageUnit`                                | Global default mileage unit used when OCR cannot detect a unit from an odometer reading. Per-sight `defaultMileageUnit` in `ocrSights` takes precedence over this value.                        |          | `MileageUnit.KM`                             |
+| allowOcrManualInput                | `boolean`                                    | Overrides `ocrConfig.allowManualInput` when provided, without having to redefine the whole `ocrConfig` object (e.g. from a live config).                                                        |          |                                              |
 
 ## Live OCR
 

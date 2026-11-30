@@ -29,6 +29,7 @@ const appState = {
     customComplianceThresholds: 'test-customComplianceThresholds-test',
     customComplianceThresholdsPerSight: 'test-customComplianceThresholdsPerSight-test',
     additionalTasks: 'test-additionalTasks-test',
+    allowOcrManualInput: 'test-allowOcrManualInput-test',
   },
 };
 
@@ -62,6 +63,7 @@ describe('PhotoCapture page', () => {
       customComplianceThresholds: appState.config.customComplianceThresholds,
       customComplianceThresholdsPerSight: appState.config.customComplianceThresholdsPerSight,
       additionalTasks: appState.config.additionalTasks,
+      allowOcrManualInput: appState.config.allowOcrManualInput,
     });
 
     unmount();

@@ -7,6 +7,7 @@
   "addDamage": "part_select",
   "enableSightGuidelines": "ephemeral",
   "allowVehicleTypeSelection": true,
+  "allowOcrManualInput": true,
   "allowManualLogin": true,
   "fetchFromSearchParams": true,
   "allowCreateInspection": true,
