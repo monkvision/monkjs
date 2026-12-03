@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import { VehicleTypeSelection } from '@monkvision/common-ui-web';
 import { useMonkAppState } from '@monkvision/common';
-import { CaptureWorkflow } from '@monkvision/types';
+import { CaptureWorkflow, VehicleType } from '@monkvision/types';
 import { Page } from '../pages';
 
 export function VehicleTypeSelectionPage() {
@@ -18,6 +18,7 @@ export function VehicleTypeSelectionPage() {
   return (
     <VehicleTypeSelection
       onSelectVehicleType={setVehicleType}
+      availableVehicleTypes={Object.keys(config.sights) as VehicleType[]}
       lang={i18n.language}
       inspectionId={inspectionId ?? ''}
       authToken={authToken ?? ''}

@@ -33,7 +33,8 @@
       "ffocus18-XlfgjQb9",
       "ftransit18-wyXf7MTv",
       "tsienna20-YwrRNr9n",
-      "ff150-zXbg0l3z"
+      "ff150-zXbg0l3z",
+      "bmwm2-l96AJ5de"
     ],
     "maxRetakes": 3
   },
@@ -216,6 +217,24 @@
       "ff150-7nvlys8r",
       "all-JOhPh4rx",
       "all-sLu0CfOt"
+    ],
+    "coupe": [
+      "bmwm2-l96AJ5de",
+      "bmwm2-xqXJ1997",
+      "bmwm2-AqF5mNz9",
+      "bmwm2-anqxUfEI",
+      "bmwm2-nklEijjQ",
+      "bmwm2-KKPVA9pW",
+      "bmwm2-MCaHu3iO",
+      "bmwm2-Srim23pu",
+      "bmwm2-RJ0v9qoh",
+      "bmwm2-9kWhK5rh",
+      "bmwm2-HyveV3Sl",
+      "bmwm2-9fZT3SW8",
+      "bmwm2-ICfinBnB",
+      "bmwm2-0bRfOVwd",
+      "all-JOhPh4rx",
+      "all-sLu0CfOt"
     ]
   },
   "sightGuidelines": [
@@ -232,7 +251,8 @@
         "ftransit18-wyXf7MTv",
         "tsienna20-YwrRNr9n",
         "fesc20-H1dfdfvH",
-        "haccord-8YjMcu0D"
+        "haccord-8YjMcu0D",
+        "bmwm2-l96AJ5de"
       ]
     }
   ],
@@ -250,7 +270,8 @@
         "ftransit18-wyXf7MTv": "https://storage.googleapis.com/core-preview-images/None-8ca68105-1bbc-4f85-84b3-1f5a08e91057.jpeg",
         "tsienna20-YwrRNr9n": "https://storage.googleapis.com/core-preview-images/None-8ca68105-1bbc-4f85-84b3-1f5a08e91057.jpeg",
         "fesc20-H1dfdfvH": "https://storage.googleapis.com/core-preview-images/None-8ca68105-1bbc-4f85-84b3-1f5a08e91057.jpeg",
-        "haccord-8YjMcu0D": "https://storage.googleapis.com/core-preview-images/None-8ca68105-1bbc-4f85-84b3-1f5a08e91057.jpeg"
+        "haccord-8YjMcu0D": "https://storage.googleapis.com/core-preview-images/None-8ca68105-1bbc-4f85-84b3-1f5a08e91057.jpeg",
+        "bmwm2-l96AJ5de": "https://storage.googleapis.com/core-preview-images/None-8ca68105-1bbc-4f85-84b3-1f5a08e91057.jpeg"
       }
     }
   ],
