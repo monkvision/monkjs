@@ -58,5 +58,5 @@ export function DynamicSVG({ svg, ...passThroughProps }: DynamicSVGProps) {
     return element;
   }, [doc]);
 
-  return <SVGElement element={svgEl} {...passThroughProps} />;
+  return <SVGElement key={svg} element={svgEl} {...passThroughProps} />;
 }
