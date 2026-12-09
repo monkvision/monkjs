@@ -4,59 +4,34 @@ import {
   useLoadingState,
   usePreventExit,
 } from '@monkvision/common';
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useCallback, useState } from 'react';
+
 import { Camera, CameraHUDProps } from '@monkvision/camera-web';
-import { MonkApiConfig } from '@monkvision/network';
+import { MonkApiConfig, useMonkApi } from '@monkvision/network';
 import {
-  ColorProp,
-  InspectionComplianceStatus,
   TaskName,
+  VehicleType,
   VideoUploadStrategy,
   type BaseVideoCaptureConfig,
   type VideoCaptureHybridConfig,
 } from '@monkvision/types';
-import { useMonitoring } from '@monkvision/monitoring';
-import { BackdropDialog, IconName, InspectionGallery, Spinner } from '@monkvision/common-ui-web';
-import { styles, useVideoCaptureStyles } from './VideoCapture.styles';
+import { InspectionGallery } from '@monkvision/common-ui-web';
+import { DEFAULT_MISSING_ANGLE_SIGHTS } from './constants';
+import { styles } from './VideoCapture.styles';
 import { VideoCapturePermissions } from './VideoCapturePermissions';
 import { VideoCaptureHUD, VideoCaptureHUDProps } from './VideoCaptureHUD';
 import { useStartTasksOnComplete } from '../hooks';
 import {
-  getCoverageSectorLabelKey,
   useFastMovementsDetection,
   useGetInspection,
   useHybridVideoState,
+  useMissingAngleRecovery,
   useVideoComplianceCheck,
 } from './hooks';
+import { VideoCaptureComplianceResult } from './VideoCaptureComplianceResult';
 import { VideoCaptureTutorial } from './VideoCaptureTutorial';
 import { PhotoCapture, PhotoCaptureProps } from '../PhotoCapture/PhotoCapture';
 import { VideoCaptureScreen } from './types';
-
-function getComplianceResultIcon(status?: InspectionComplianceStatus): {
-  icon: IconName;
-  color: ColorProp;
-} {
-  switch (status) {
-    case InspectionComplianceStatus.COMPLIANT:
-      return { icon: 'check-circle', color: 'success' };
-    case InspectionComplianceStatus.NON_COMPLIANT:
-      return { icon: 'error-outline', color: 'alert' };
-    default:
-      return { icon: 'warning-outline', color: 'caution' };
-  }
-}
-
-function getComplianceResultMessageKey(status?: InspectionComplianceStatus): string {
-  switch (status) {
-    case InspectionComplianceStatus.COMPLIANT:
-      return 'video.compliance.result.compliant';
-    case InspectionComplianceStatus.NON_COMPLIANT:
-      return 'video.compliance.result.nonCompliant';
-    default:
-      return 'video.compliance.result.unknown';
-  }
-}
 
 /**
  * Base props shared by all VideoCapture configurations.
@@ -126,13 +101,12 @@ export function VideoCapture(props: VideoCaptureProps) {
     lang,
     onCloseVideo,
     showCloseVideoButton,
+    missingAngleSights = DEFAULT_MISSING_ANGLE_SIGHTS,
+    defaultVehicleType = VehicleType.SEDAN,
   } = props;
   useI18nSync(lang);
-  const { t } = useTranslation();
-  const { complianceCheckOverlayStyle, complianceCheckLabelStyle } = useVideoCaptureStyles();
   const [screen, setScreen] = useState(VideoCaptureScreen.PERMISSIONS);
   const [isRecording, setIsRecording] = useState(false);
-  const { handleError } = useMonitoring();
   const {
     onDeviceOrientationEvent,
     onSelectedFrameScore,
@@ -150,7 +124,20 @@ export function VideoCapture(props: VideoCaptureProps) {
   });
   const { alpha, requestCompassPermission } = useDeviceOrientation({ onDeviceOrientationEvent });
   const { allowRedirect } = usePreventExit(true);
-  const { enableHybridVideo, photoCaptureConfig } = useHybridVideoState({ props, allowRedirect });
+  const { startInspectionTasks } = useMonkApi(apiConfig);
+  const {
+    checkCompliance,
+    isChecking: isCheckingCompliance,
+    result: complianceResult,
+  } = useVideoComplianceCheck({ inspectionId, apiConfig });
+  const handlePhotoCaptureCompleted = useCallback(() => {
+    setScreen(VideoCaptureScreen.COMPLIANCE_RESULT);
+  }, []);
+  const { enableHybridVideo, photoCaptureConfig } = useHybridVideoState({
+    props,
+    allowRedirect,
+    onPhotoCaptureComplete: handlePhotoCaptureCompleted,
+  });
   const inspectionLoading = useLoadingState();
   const { isInspectionCompleted, shouldSkipVideo } = useGetInspection({
     inspectionId,
@@ -174,29 +161,40 @@ export function VideoCapture(props: VideoCaptureProps) {
     loading: startTasksLoading,
   });
 
-  const {
-    checkCompliance,
-    isChecking: isCheckingCompliance,
-    result: complianceResult,
-  } = useVideoComplianceCheck({ inspectionId, apiConfig });
+  const { missingSights, missingSightsPhotoCaptureConfig } = useMissingAngleRecovery({
+    inspectionId,
+    apiConfig,
+    lang,
+    additionalTasks,
+    startTasksOnComplete,
+    enforceOrientation,
+    defaultVehicleType,
+    missingAngleSights,
+    enableHybridVideo,
+    photoCaptureConfig,
+    complianceResult,
+    startTasks,
+    onMissingSightsPhotoCaptureComplete: () => setScreen(VideoCaptureScreen.COMPLIANCE_RESULT),
+    onNavigateToPhotoCapture: () => setScreen(VideoCaptureScreen.PHOTO_CAPTURE),
+  });
 
   const handleInspectionCompleted = () => {
-    startTasks()
-      .then(() => {
-        allowRedirect();
-        checkCompliance();
-      })
-      .catch((err) => {
-        startTasksLoading.onError(err);
-        handleError(err);
-      });
+    allowRedirect();
+    setScreen(VideoCaptureScreen.COMPLIANCE_RESULT);
+    checkCompliance();
   };
+
+  const handleVideoRecorded = useCallback(() => {
+    startInspectionTasks({ inspectionId, names: [TaskName.COMPLIANCES_VIDEO] });
+    checkCompliance();
+  }, [startInspectionTasks, inspectionId, checkCompliance]);
 
   const handleVideoCaptureCompleted = () => {
     if (enableHybridVideo) {
       setScreen(VideoCaptureScreen.PHOTO_CAPTURE);
     } else {
-      handleInspectionCompleted();
+      allowRedirect();
+      setScreen(VideoCaptureScreen.COMPLIANCE_RESULT);
     }
   };
 
@@ -230,23 +228,10 @@ export function VideoCapture(props: VideoCaptureProps) {
     inspectionLoading,
     enableHybridVideo,
     onComplete: handleVideoCaptureCompleted,
+    onVideoCaptured: handleVideoRecorded,
     onCloseVideo,
     showCloseVideoButton,
   };
-
-  const missingCoverageSectorLabels =
-    complianceResult?.issues?.completeness?.coverageByAngle
-      .filter((sector) => !sector.isCovered)
-      .map((sector) => t(getCoverageSectorLabelKey(sector))) ?? [];
-  const { icon: complianceResultIcon, color: complianceResultIconColor } = getComplianceResultIcon(
-    complianceResult?.status,
-  );
-  const complianceResultMessage =
-    complianceResult?.status === InspectionComplianceStatus.NON_COMPLIANT
-      ? t('video.compliance.result.nonCompliant', {
-          sectors: missingCoverageSectorLabels.join(', '),
-        })
-      : t(getComplianceResultMessageKey(complianceResult?.status));
 
   return (
     <div style={styles['container']}>
@@ -283,24 +268,20 @@ export function VideoCapture(props: VideoCaptureProps) {
       {screen === VideoCaptureScreen.PHOTO_CAPTURE && photoCaptureConfig && (
         <PhotoCapture
           {...photoCaptureConfig}
+          sights={[...photoCaptureConfig.sights, ...missingSights]}
           enableBeautyShotExtraction={enableBeautyShotExtraction}
         />
       )}
-      {isCheckingCompliance && (
-        <div style={complianceCheckOverlayStyle} data-testid='compliance-checking-overlay'>
-          <Spinner size={60} primaryColor='primary' />
-          <div style={complianceCheckLabelStyle}>{t('video.compliance.checking')}</div>
-        </div>
+      {screen === VideoCaptureScreen.PHOTO_CAPTURE &&
+        !photoCaptureConfig &&
+        missingSightsPhotoCaptureConfig && <PhotoCapture {...missingSightsPhotoCaptureConfig} />}
+      {screen === VideoCaptureScreen.COMPLIANCE_RESULT && (
+        <VideoCaptureComplianceResult
+          isChecking={isCheckingCompliance}
+          result={complianceResult}
+          onContinue={onComplete}
+        />
       )}
-      <BackdropDialog
-        show={!!complianceResult}
-        dialogIcon={complianceResultIcon}
-        dialogIconPrimaryColor={complianceResultIconColor}
-        message={complianceResultMessage}
-        confirmLabel={t('video.compliance.result.continue')}
-        showCancelButton={false}
-        onConfirm={() => onComplete?.()}
-      />
     </div>
   );
 }

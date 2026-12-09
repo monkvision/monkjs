@@ -22,6 +22,19 @@ export enum InspectionComplianceStatus {
 }
 
 /**
+ * The 6 directional sectors (60° each) used to split the 360° coverage of a vehicle, counterclockwise from the front
+ * (0° = front, 90° = left).
+ */
+export enum CoverageSector {
+  FRONT = 'front',
+  FRONT_LEFT = 'frontLeft',
+  REAR_LEFT = 'rearLeft',
+  REAR = 'rear',
+  REAR_RIGHT = 'rearRight',
+  FRONT_RIGHT = 'frontRight',
+}
+
+/**
  * A 360° sector around the vehicle, used to describe which angles have been covered by the pictures/video frames
  * taken during a video-mode inspection.
  */

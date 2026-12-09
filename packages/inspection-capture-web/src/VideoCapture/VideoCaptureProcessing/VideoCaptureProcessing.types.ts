@@ -32,4 +32,8 @@ export interface VideoCaptureProcessingProps {
    * Callback called when the user presses the confirm button.
    */
   onComplete?: () => void;
+  /**
+   * Callback called once, as soon as all the frames have finished processing and uploading.
+   */
+  onUploadComplete?: () => void;
 }

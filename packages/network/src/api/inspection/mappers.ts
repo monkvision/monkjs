@@ -39,6 +39,7 @@ import {
 import {
   ApiAllInspectionsVerboseGet,
   ApiCommentSeverityValue,
+  ApiComplianceVideoTaskPostComponent,
   ApiDamageDetectionTaskPostComponent,
   type ApiDamageIds,
   ApiHinlTaskPostComponent,
@@ -675,6 +676,12 @@ function getWarningLightsOptions(
     : undefined;
 }
 
+function getComplianceVideoOptions(
+  options: CreateInspectionOptions,
+): ApiComplianceVideoTaskPostComponent | undefined {
+  return options.isVideoCapture ? { status: ProgressStatus.NOT_STARTED } : undefined;
+}
+
 function getTasksOptions(options: CreateInspectionOptions): ApiTasksComponent {
   return {
     damage_detection: getDamageDetectionOptions(options),
@@ -684,6 +691,7 @@ function getTasksOptions(options: CreateInspectionOptions): ApiTasksComponent {
     pricing: getPricingOptions(options),
     odometer: getOdometerOptions(options),
     warning_lights: getWarningLightsOptions(options),
+    compliances_video: getComplianceVideoOptions(options),
   };
 }
 
@@ -727,14 +735,12 @@ export function mapApiInspectionPost(options: CreateInspectionOptions): ApiInspe
       : undefined,
     damage_severity: options.enablePricingV1 === false ? undefined : { output_format: 'default' },
     inspection_type: options.type,
-    capture_mode: options.isVideoCapture ? 'video' : 'photo',
     additional_data: {
       user_agent: navigator.userAgent,
       connection: navigator.connection,
       monk_sdk_version: sdkVersion,
       damage_detection_version: 'v2',
       use_dynamic_crops: options.useDynamicCrops ?? true,
-      is_video_capture: options.isVideoCapture ?? false,
       ...options.additionalData,
     },
   };

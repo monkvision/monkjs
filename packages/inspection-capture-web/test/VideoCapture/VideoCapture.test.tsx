@@ -1,10 +1,7 @@
-const { FastMovementType, getCoverageSectorLabelKey } = jest.requireActual(
-  '../../src/VideoCapture/hooks',
-);
+const { FastMovementType } = jest.requireActual('../../src/VideoCapture/hooks');
 
 jest.mock('../../src/VideoCapture/hooks', () => ({
   FastMovementType,
-  getCoverageSectorLabelKey,
   useFastMovementsDetection: jest.fn(() => ({
     onDeviceOrientationEvent: jest.fn(),
     onSelectedFrameScore: jest.fn(),
@@ -21,6 +18,10 @@ jest.mock('../../src/VideoCapture/hooks', () => ({
     isChecking: false,
     result: undefined,
   })),
+  useMissingAngleRecovery: jest.fn(() => ({
+    missingSights: [],
+    missingSightsPhotoCaptureConfig: null,
+  })),
 }));
 jest.mock('../../src/hooks', () => ({
   useStartTasksOnComplete: jest.fn(() => jest.fn(() => Promise.resolve())),
@@ -34,6 +35,11 @@ jest.mock('../../src/VideoCapture/VideoCaptureHUD', () => ({
 jest.mock('../../src/VideoCapture/VideoCaptureTutorial', () => ({
   VideoCaptureTutorial: jest.fn(() => <></>),
 }));
+jest.mock('../../src/VideoCapture/VideoCaptureComplianceResult', () => ({
+  VideoCaptureComplianceResult: jest.fn(({ onContinue }: { onContinue?: () => void }) => (
+    <button data-testid='compliance-result' onClick={onContinue} />
+  )),
+}));
 jest.mock('@monkvision/common-ui-web', () => ({
   ...jest.requireActual('@monkvision/common-ui-web'),
   VehicleTypeSelection: jest.fn(() => <></>),
@@ -45,6 +51,7 @@ jest.mock('../../src/PhotoCapture/PhotoCapture', () => ({
 
 import { expectPropsOnChildMock, flushPromises } from '@monkvision/test-utils';
 import { useDeviceOrientation } from '@monkvision/common';
+import { MonkApi } from '@monkvision/network';
 import { InspectionGallery } from '@monkvision/common-ui-web';
 import {
   DeviceOrientation,
@@ -60,14 +67,17 @@ import {
   useFastMovementsDetection,
   useHybridVideoState,
   useGetInspection,
+  useMissingAngleRecovery,
   useVideoComplianceCheck,
 } from '../../src/VideoCapture/hooks';
 import { useStartTasksOnComplete } from '../../src/hooks';
 import { VideoCapturePermissions } from '../../src/VideoCapture/VideoCapturePermissions';
 import { VideoCaptureHUD } from '../../src/VideoCapture/VideoCaptureHUD';
 import { VideoCaptureTutorial } from '../../src/VideoCapture/VideoCaptureTutorial';
+import { VideoCaptureComplianceResult } from '../../src/VideoCapture/VideoCaptureComplianceResult';
 import { PhotoCapture } from '../../src/PhotoCapture/PhotoCapture';
 import type { HybridVideoProps } from '../../src/VideoCapture/VideoCapture';
+import { DEFAULT_MISSING_ANGLE_SIGHTS } from '../../src/VideoCapture/constants';
 
 function createProps(): VideoCaptureProps {
   return {
@@ -276,6 +286,7 @@ describe('VideoCapture component', () => {
         inspectionLoading: expect.anything(),
         enableHybridVideo: false,
         onComplete: expect.any(Function),
+        onVideoCaptured: expect.any(Function),
         onCloseVideo: props.onCloseVideo,
         showCloseVideoButton: props.showCloseVideoButton,
       }),
@@ -388,12 +399,17 @@ describe('VideoCapture component', () => {
 
       expect(PhotoCapture).not.toHaveBeenCalled();
 
-      const { onComplete } = (Camera as jest.Mock).mock.calls[0][0].hudProps;
+      const { onComplete, onVideoCaptured } = (Camera as jest.Mock).mock.calls[0][0].hudProps;
       act(() => {
+        onVideoCaptured();
         onComplete();
       });
 
       expect(PhotoCapture).toHaveBeenCalled();
+      expect(MonkApi.startInspectionTasks).toHaveBeenCalledWith({
+        inspectionId: props.inspectionId,
+        names: [TaskName.COMPLIANCES_VIDEO],
+      });
 
       unmount();
     });
@@ -603,7 +619,10 @@ describe('VideoCapture component', () => {
       });
     });
 
-    function navigateToCaptureCompletion(): () => void {
+    function navigateToCaptureCompletion(): {
+      onVideoCaptured: () => void;
+      onComplete: () => void;
+    } {
       const { onSuccess } = (VideoCapturePermissions as jest.Mock).mock.calls[0][0];
       act(() => {
         onSuccess();
@@ -614,8 +633,54 @@ describe('VideoCapture component', () => {
         onClose();
       });
 
-      return (Camera as jest.Mock).mock.calls[0][0].hudProps.onComplete;
+      const { onComplete, onVideoCaptured } = (Camera as jest.Mock).mock.calls[0][0].hudProps;
+      return { onComplete, onVideoCaptured };
     }
+
+    it('should pass the proper params to useMissingAngleRecovery, defaulting missingAngleSights', () => {
+      const props = createProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+
+      expect(useMissingAngleRecovery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          inspectionId: props.inspectionId,
+          apiConfig: props.apiConfig,
+          lang: props.lang,
+          additionalTasks: props.additionalTasks,
+          startTasksOnComplete: props.startTasksOnComplete,
+          enforceOrientation: props.enforceOrientation,
+          defaultVehicleType: VehicleType.SEDAN,
+          missingAngleSights: DEFAULT_MISSING_ANGLE_SIGHTS,
+          enableHybridVideo: false,
+          photoCaptureConfig: null,
+          complianceResult: undefined,
+          startTasks: expect.any(Function),
+          onMissingSightsPhotoCaptureComplete: expect.any(Function),
+          onNavigateToPhotoCapture: expect.any(Function),
+        }),
+      );
+
+      unmount();
+    });
+
+    it('should use the provided missingAngleSights and defaultVehicleType props instead of the defaults when given', () => {
+      const customMissingAngleSights = { [VehicleType.CUV]: { front: 'custom-sight' } };
+      const props = {
+        ...createProps(),
+        missingAngleSights: customMissingAngleSights,
+        defaultVehicleType: VehicleType.CUV,
+      };
+      const { unmount } = render(<VideoCapture {...props} />);
+
+      expect(useMissingAngleRecovery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          defaultVehicleType: VehicleType.CUV,
+          missingAngleSights: customMissingAngleSights,
+        }),
+      );
+
+      unmount();
+    });
 
     it('should pass the inspectionId and apiConfig to useVideoComplianceCheck', () => {
       const props = createProps();
@@ -624,6 +689,23 @@ describe('VideoCapture component', () => {
       expect(useVideoComplianceCheck).toHaveBeenCalledWith({
         inspectionId: props.inspectionId,
         apiConfig: props.apiConfig,
+      });
+
+      unmount();
+    });
+
+    it('should start the compliances_video task as soon as the video capture is complete', () => {
+      const props = createProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+      const { onVideoCaptured } = navigateToCaptureCompletion();
+
+      act(() => {
+        onVideoCaptured();
+      });
+
+      expect(MonkApi.startInspectionTasks).toHaveBeenCalledWith({
+        inspectionId: props.inspectionId,
+        names: [TaskName.COMPLIANCES_VIDEO],
       });
 
       unmount();
@@ -638,10 +720,10 @@ describe('VideoCapture component', () => {
       });
       const props = createProps();
       const { unmount } = render(<VideoCapture {...props} />);
-      const onCaptureComplete = navigateToCaptureCompletion();
+      const { onVideoCaptured } = navigateToCaptureCompletion();
 
       act(() => {
-        onCaptureComplete();
+        onVideoCaptured();
       });
       await flushPromises();
 
@@ -651,7 +733,7 @@ describe('VideoCapture component', () => {
       unmount();
     });
 
-    it('should render a checking overlay while the compliance result is being checked', () => {
+    it('should show the compliance result screen with isChecking while the result is being fetched', async () => {
       (useVideoComplianceCheck as jest.Mock).mockReturnValue({
         checkCompliance: jest.fn(),
         isChecking: true,
@@ -659,13 +741,20 @@ describe('VideoCapture component', () => {
       });
       const props = createProps();
       const { unmount } = render(<VideoCapture {...props} />);
+      const { onVideoCaptured, onComplete } = navigateToCaptureCompletion();
 
-      expect(screen.getByTestId('compliance-checking-overlay')).toBeDefined();
+      act(() => {
+        onVideoCaptured();
+        onComplete();
+      });
+      await flushPromises();
+
+      expectPropsOnChildMock(VideoCaptureComplianceResult as jest.Mock, { isChecking: true });
 
       unmount();
     });
 
-    it('should not render the result dialog while there is no compliance result', () => {
+    it('should not render the compliance result screen before tasks are started', () => {
       (useVideoComplianceCheck as jest.Mock).mockReturnValue({
         checkCompliance: jest.fn(),
         isChecking: false,
@@ -674,36 +763,124 @@ describe('VideoCapture component', () => {
       const props = createProps();
       const { unmount } = render(<VideoCapture {...props} />);
 
-      expect(screen.queryByTestId('backdrop')).toBeNull();
+      expect(screen.queryByTestId('compliance-result')).toBeNull();
 
       unmount();
     });
 
-    it('should render the result dialog and call onComplete when the user confirms it', () => {
+    it('should show the compliance result screen and call onComplete when the user confirms it', async () => {
+      const result = {
+        status: InspectionComplianceStatus.NON_COMPLIANT,
+        issues: {
+          completeness: {
+            coverageByAngle: [
+              { start: -30, end: 30, isCovered: true },
+              { start: 90, end: 150, isCovered: false },
+            ],
+          },
+        },
+      };
       (useVideoComplianceCheck as jest.Mock).mockReturnValue({
         checkCompliance: jest.fn(),
         isChecking: false,
-        result: {
-          status: InspectionComplianceStatus.NON_COMPLIANT,
-          issues: {
-            completeness: {
-              coverageByAngle: [
-                { start: -30, end: 30, isCovered: true },
-                { start: 90, end: 150, isCovered: false },
-              ],
-            },
-          },
-        },
+        result,
+      });
+      const props = createProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+      const { onVideoCaptured, onComplete } = navigateToCaptureCompletion();
+
+      act(() => {
+        onVideoCaptured();
+        onComplete();
+      });
+      await flushPromises();
+
+      expect(screen.getByTestId('compliance-result')).toBeDefined();
+      act(() => {
+        screen.getByTestId('compliance-result').click();
+      });
+
+      expect(props.onComplete).toHaveBeenCalled();
+
+      unmount();
+    });
+
+    it('should render the recovery PhotoCapture screen given by useMissingAngleRecovery once it navigates to it', () => {
+      const missingSightsPhotoCaptureConfig = {
+        inspectionId: 'test-inspection-id',
+        apiConfig: {},
+        sights: [{ id: 'test-sight-3' }],
+      };
+      (useMissingAngleRecovery as jest.Mock).mockReturnValue({
+        missingSights: [],
+        missingSightsPhotoCaptureConfig,
       });
       const props = createProps();
       const { unmount } = render(<VideoCapture {...props} />);
 
-      expect(screen.getByTestId('backdrop')).toBeDefined();
+      const { onNavigateToPhotoCapture } = (useMissingAngleRecovery as jest.Mock).mock.calls[0][0];
       act(() => {
-        screen.getByRole('button').click();
+        onNavigateToPhotoCapture();
       });
 
-      expect(props.onComplete).toHaveBeenCalled();
+      expect(screen.queryByTestId('compliance-result')).toBeNull();
+      expectPropsOnChildMock(PhotoCapture, missingSightsPhotoCaptureConfig);
+
+      unmount();
+    });
+
+    it('should not render the recovery PhotoCapture screen when useMissingAngleRecovery returns none', () => {
+      (useMissingAngleRecovery as jest.Mock).mockReturnValue({
+        missingSights: [],
+        missingSightsPhotoCaptureConfig: null,
+      });
+      const props = createProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+
+      const { onNavigateToPhotoCapture } = (useMissingAngleRecovery as jest.Mock).mock.calls[0][0];
+      act(() => {
+        onNavigateToPhotoCapture();
+      });
+
+      expect(PhotoCapture).not.toHaveBeenCalled();
+
+      unmount();
+    });
+
+    it('should merge the sights given by useMissingAngleRecovery into the hybrid mode PhotoCapture sights list', () => {
+      const existingSight = {
+        id: 'test-sight-1',
+        category: 'exterior',
+        label: 'test-label-1',
+        overlay: '<svg></svg>',
+        tasks: [TaskName.DAMAGE_DETECTION],
+      };
+      const missingSight = { id: 'test-sight-3' };
+      const mockPhotoCaptureConfig = {
+        inspectionId: 'test-inspection-id',
+        apiConfig: {},
+        sights: [existingSight],
+      };
+      (useHybridVideoState as jest.Mock).mockReturnValue({
+        enableHybridVideo: true,
+        photoCaptureConfig: mockPhotoCaptureConfig,
+      });
+      (useMissingAngleRecovery as jest.Mock).mockReturnValue({
+        missingSights: [missingSight],
+        missingSightsPhotoCaptureConfig: null,
+      });
+      const props = createHybridProps();
+      const { unmount } = render(<VideoCapture {...props} />);
+      const { onVideoCaptured, onComplete } = navigateToCaptureCompletion();
+
+      act(() => {
+        onVideoCaptured();
+        onComplete();
+      });
+
+      expectPropsOnChildMock(PhotoCapture, {
+        sights: [existingSight, missingSight],
+      });
 
       unmount();
     });

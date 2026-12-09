@@ -353,10 +353,10 @@ describe('useHybridVideoState hook', () => {
       unmount();
     });
 
-    it('should include onComplete callback that calls allowRedirect and props.onComplete', () => {
+    it('should include onComplete callback that calls allowRedirect and onPhotoCaptureComplete', () => {
       const props = createHybridPropsWithoutSteeringWheel();
-      props.onComplete = jest.fn();
-      const params = createParams(props);
+      const onPhotoCaptureComplete = jest.fn();
+      const params = { ...createParams(props), onPhotoCaptureComplete };
       const { result, unmount } = renderHook(() => useHybridVideoState(params));
 
       const config = result.current.photoCaptureConfig;
@@ -365,14 +365,13 @@ describe('useHybridVideoState hook', () => {
       config?.onComplete?.();
 
       expect(params.allowRedirect).toHaveBeenCalledTimes(1);
-      expect(props.onComplete).toHaveBeenCalledTimes(1);
+      expect(onPhotoCaptureComplete).toHaveBeenCalledTimes(1);
 
       unmount();
     });
 
-    it('should handle missing onComplete prop gracefully', () => {
+    it('should handle missing onPhotoCaptureComplete gracefully', () => {
       const props = createHybridPropsWithoutSteeringWheel();
-      props.onComplete = undefined;
       const params = createParams(props);
       const { result, unmount } = renderHook(() => useHybridVideoState(params));
 

@@ -14,7 +14,7 @@
   "startTasksOnComplete": false,
   "enableVideoTutorial": true,
   "enableTutorial": "disabled",
-  "enableHybridVideo": true,
+  "enableHybridVideo": false,
   "enforceOrientation": "landscape",
   "minRecordingDuration": 15000,
   "enableFastWalkingWarning": false,
@@ -28,6 +28,7 @@
   "allowImageUpscaling": false,
   "requiredApiPermissions": [
     "monk_core_api:compliances",
+    "monk_core_api:compliances_video",
     "monk_core_api:damage_detection",
     "monk_core_api:images_ocr",
     "monk_core_api:wheel_analysis",
@@ -69,13 +70,69 @@
   "defaultVehicleType": "cuv",
   "enableSteeringWheelPosition": false,
   "sights": {
-    "suv": ["all-rj5mhm", "all-e7663823", "all-rSvk2C"],
+    "suv": ["all-rSvk2C"],
     "cuv": ["all-rj5mhm", "all-e7663823", "all-rSvk2C"],
     "sedan": ["all-rj5mhm", "all-e7663823", "all-rSvk2C"],
     "hatchback": ["all-rj5mhm", "all-e7663823", "all-rSvk2C"],
     "van": ["all-rj5mhm", "all-e7663823", "all-rSvk2C"],
     "minivan": ["all-rj5mhm", "all-e7663823", "all-rSvk2C"],
     "pickup": ["all-rj5mhm", "all-e7663823", "all-rSvk2C"]
+  },
+  "missingAngleSights": {
+    "suv": {
+      "front": "jgc21-QIvfeg0X",
+      "frontLeft": "jgc21-RE3li6rE",
+      "rearLeft": "jgc21-ESc0HCzy",
+      "rear": "jgc21-tbF2Ax8v",
+      "rearRight": "jgc21-JerG7oW5",
+      "frontRight": "jgc21-QwNQX0Cr"
+    },
+    "cuv": {
+      "front": "fesc20-H1dfdfvH",
+      "frontLeft": "fesc20-hp3Tk53x",
+      "rearLeft": "fesc20-NLdqASzl",
+      "rear": ["fesc20-X8k7UFGf", "fesc20-xBFiEy-_"],
+      "frontRight": "fesc20-j3H8Z415"
+    },
+    "sedan": {
+      "front": "haccord-8YjMcu0D",
+      "frontLeft": "haccord-oiY_yPTR",
+      "rear": ["haccord-ps7cWy6K", "haccord-6kYUBv_e"],
+      "rearRight": "haccord-5LlCuIfL",
+      "frontRight": "haccord-cXSAj2ez"
+    },
+    "hatchback": {
+      "front": "ffocus18-3TiCVAaN",
+      "frontLeft": "ffocus18-QKfhXU7o",
+      "rearLeft": "ffocus18-vFR9PKjB",
+      "rear": "ffocus18-L2UM_68Q",
+      "rearRight": "ffocus18-Wo8PkcLF",
+      "frontRight": "ffocus18-cXSAj2ez"
+    },
+    "van": {
+      "front": "ftransit18-UNAZWJ-r",
+      "frontLeft": "ftransit18-6X8IAjy0",
+      "rearLeft": "ftransit18-eXJDDYmE",
+      "rear": "ftransit18-3dkU10af",
+      "rearRight": "ftransit18-3fnjrISV",
+      "frontRight": "ftransit18-E7DAv47J"
+    },
+    "minivan": {
+      "front": "tsienna20-HykkFbXf",
+      "frontLeft": "tsienna20-Ia0SGJ6z",
+      "rearLeft": "tsienna20-U_FqYq-a",
+      "rear": "tsienna20-OxFWgEPk",
+      "rearRight": "tsienna20-u57qDaN_",
+      "frontRight": "tsienna20-TibS83Qr"
+    },
+    "pickup": {
+      "front": "ff150-3he9UOwy",
+      "frontLeft": "ff150-g_xBOOS2",
+      "rearLeft": "ff150-V-xzfWsx",
+      "rear": "ff150-3dkU10af",
+      "rearRight": "ff150-eOjyMInj",
+      "frontRight": "ff150-BmXfb-qD"
+    }
   },
   "sightGuidelines": [
     {

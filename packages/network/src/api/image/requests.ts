@@ -510,7 +510,7 @@ function createPartSelectCloseUpImageData(
 function createVideoFrameData(
   options: AddVideoFrameOptions,
   filetype: string,
-  additionalData: ImageAdditionalData,
+  _additionalData: ImageAdditionalData,
 ): AddImageData {
   const filename = `video-frame-${options.frameIndex}.${filetype}`;
 
@@ -519,8 +519,8 @@ function createVideoFrameData(
       strategy: 'upload_multipart_form_keys',
       file_key: MULTIPART_KEY_IMAGE,
     },
-    tasks: [TaskName.DAMAGE_DETECTION],
-    additional_data: additionalData,
+    tasks: [TaskName.COMPLIANCES_VIDEO, TaskName.DAMAGE_DETECTION],
+    additional_data: getAdditionalData(options),
   };
 
   return { filename, body };

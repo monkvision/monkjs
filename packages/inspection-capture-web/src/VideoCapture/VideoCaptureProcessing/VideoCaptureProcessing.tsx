@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonProps } from '@monkvision/common-ui-web';
 import { VideoCaptureProcessingProps } from './VideoCaptureProcessing.types';
@@ -23,11 +24,21 @@ export function VideoCaptureProcessing({
   totalUploadingFrames,
   loading,
   onComplete,
+  onUploadComplete,
 }: VideoCaptureProcessingProps) {
   const processingProgress = processedFrames / totalProcessingFrames;
   const uploadingProgress = uploadedFrames / totalUploadingFrames;
   const progress = processingProgress < 1 ? processingProgress : uploadingProgress;
   const { t } = useTranslation();
+  const hasNotifiedUploadComplete = useRef(false);
+
+  useEffect(() => {
+    if (processingProgress >= 1 && uploadingProgress >= 1 && !hasNotifiedUploadComplete.current) {
+      hasNotifiedUploadComplete.current = true;
+      onUploadComplete?.();
+    }
+  }, [processingProgress, uploadingProgress, onUploadComplete]);
+
   const { containerStyle, progressBarContainerStyle, progressBarStyle } =
     useVideoCaptureProcessingStyles(progress);
 

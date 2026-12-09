@@ -47,12 +47,12 @@ describe('Inspection API Mappers', () => {
       expect(result).toEqual(apiInspectionPostMapped);
     });
 
-    it('should map the capture mode to photo when isVideoCapture is not set', () => {
+    it('should not add the compliances_video task when isVideoCapture is not set', () => {
       const result = mapApiInspectionPost({
         ...apiInspectionPostData,
         isVideoCapture: undefined,
       } as CreateInspectionOptions);
-      expect(result.capture_mode).toEqual('photo');
+      expect(result.tasks.compliances_video).toBeUndefined();
     });
   });
 
