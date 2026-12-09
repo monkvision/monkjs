@@ -125,6 +125,53 @@ describe('VideoCaptureProcessing component', () => {
     unmount();
   });
 
+  it('should call onUploadComplete once processing and uploading are both completed', () => {
+    const props = createProps();
+    props.onUploadComplete = jest.fn();
+    const { rerender, unmount } = render(<VideoCaptureProcessing {...props} />);
+
+    expect(props.onUploadComplete).not.toHaveBeenCalled();
+
+    const completeProps = {
+      ...props,
+      processedFrames: 1,
+      totalProcessingFrames: 1,
+      uploadedFrames: 1,
+      totalUploadingFrames: 1,
+    };
+    rerender(<VideoCaptureProcessing {...completeProps} />);
+
+    expect(props.onUploadComplete).toHaveBeenCalledTimes(1);
+
+    unmount();
+  });
+
+  it('should not call onUploadComplete again on further re-renders once already completed', () => {
+    const props = createProps();
+    props.onUploadComplete = jest.fn();
+    props.processedFrames = 1;
+    props.totalProcessingFrames = 1;
+    props.uploadedFrames = 1;
+    props.totalUploadingFrames = 1;
+    const { rerender, unmount } = render(<VideoCaptureProcessing {...props} />);
+
+    expect(props.onUploadComplete).toHaveBeenCalledTimes(1);
+    rerender(<VideoCaptureProcessing {...props} />);
+    expect(props.onUploadComplete).toHaveBeenCalledTimes(1);
+
+    unmount();
+  });
+
+  it('should not call onUploadComplete while processing or uploading is still in progress', () => {
+    const props = createProps();
+    props.onUploadComplete = jest.fn();
+    const { unmount } = render(<VideoCaptureProcessing {...props} />);
+
+    expect(props.onUploadComplete).not.toHaveBeenCalled();
+
+    unmount();
+  });
+
   it('should pass the proper label to the done button', () => {
     const props = createProps();
     const { unmount } = render(<VideoCaptureProcessing {...props} />);

@@ -102,6 +102,7 @@ function createProps(): VideoCaptureHUDProps {
     startTasksLoading: { isLoading: false } as unknown as LoadingState,
     inspectionLoading: { isLoading: false } as unknown as LoadingState,
     onComplete: jest.fn(),
+    onVideoCaptured: jest.fn(),
     resetDetection: jest.fn(),
     onSelectedFrameScore: jest.fn(),
     onCloseVideo: jest.fn(),
@@ -393,6 +394,36 @@ describe('VideoCaptureHUD component', () => {
       expect.objectContaining({ show: true }),
       expect.anything(),
     );
+
+    unmount();
+  });
+
+  it('should pass onVideoCaptured as the onUploadComplete callback of the VideoCaptureProcessing component', () => {
+    const props = createProps();
+    const { unmount } = render(<VideoCaptureHUD {...props} />);
+
+    const { onRecordingComplete } = (useVideoRecording as jest.Mock).mock.calls[0][0];
+    act(() => {
+      onRecordingComplete();
+    });
+    expect(props.onVideoCaptured).not.toHaveBeenCalled();
+    expectPropsOnChildMock(VideoCaptureProcessing, {
+      onUploadComplete: props.onVideoCaptured,
+    });
+
+    unmount();
+  });
+
+  it('should call onVideoCaptured directly when the recording completes in hybrid mode', () => {
+    const props = { ...createProps(), enableHybridVideo: true };
+    const { unmount } = render(<VideoCaptureHUD {...props} />);
+
+    const { onRecordingComplete } = (useVideoRecording as jest.Mock).mock.calls[0][0];
+    expect(props.onVideoCaptured).not.toHaveBeenCalled();
+    act(() => {
+      onRecordingComplete();
+    });
+    expect(props.onVideoCaptured).toHaveBeenCalled();
 
     unmount();
   });

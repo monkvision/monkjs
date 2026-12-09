@@ -93,5 +93,4 @@ export interface ApiInspectionPost {
   vehicle?: ApiVehiclePostPatch;
   damage_severity?: ApiDamageSeverity;
   inspection_type?: string;
-  capture_mode?: 'photo' | 'video';
 }
