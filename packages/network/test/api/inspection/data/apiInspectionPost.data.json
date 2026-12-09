@@ -23,6 +23,9 @@
       "output_format": "veb",
       "config": "config",
       "methodology": "flat_rate"
+    },
+    "compliances_video": {
+      "status": "NOT_STARTED"
     }
   },
   "vehicle": {
@@ -59,11 +62,9 @@
   "damage_severity": {
     "output_format": "default"
   },
-  "capture_mode": "video",
   "additional_data": {
     "damage_detection_version": "v2",
     "use_dynamic_crops": true,
-    "is_video_capture": true,
     "test": "uno",
     "test2": "dos"
   }
