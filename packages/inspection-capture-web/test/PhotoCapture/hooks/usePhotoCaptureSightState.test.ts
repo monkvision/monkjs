@@ -463,7 +463,11 @@ describe('usePhotoCaptureSightState hook', () => {
     function buildStateWithImages(
       inspectionId: string,
       captureSights: Sight[],
-      options: { nonCompliantIndex?: number; retakeCount?: number } = {},
+      options: {
+        nonCompliantIndex?: number;
+        retakeCount?: number;
+        nonCompliantStatus?: ImageStatus;
+      } = {},
     ) {
       const state = createEmptyMonkState();
       captureSights.forEach((sight, i) => {
@@ -472,7 +476,10 @@ describe('usePhotoCaptureSightState hook', () => {
           inspectionId,
           sightId: sight.id,
           createdAt: Date.parse('2020-01-01T01:01:01.001Z'),
-          status: i === options.nonCompliantIndex ? ImageStatus.NOT_COMPLIANT : ImageStatus.SUCCESS,
+          status:
+            i === options.nonCompliantIndex
+              ? options.nonCompliantStatus ?? ImageStatus.NOT_COMPLIANT
+              : ImageStatus.SUCCESS,
           additionalData:
             i === options.nonCompliantIndex && options.retakeCount !== undefined
               ? { retake_count: options.retakeCount }
@@ -662,6 +669,58 @@ describe('usePhotoCaptureSightState hook', () => {
         expect(result.current.isInspectionCompliant).toBe(true);
         unmount();
       });
+    });
+
+    describe('with a non-NOT_COMPLIANT status', () => {
+      it.each([ImageStatus.UPLOADING, ImageStatus.COMPLIANCE_RUNNING, ImageStatus.UPLOAD_FAILED])(
+        'should still block with %s even when retake_count >= maxRetakes',
+        (nonCompliantStatus) => {
+          const initialProps: PhotoCaptureSightsParams = {
+            ...createParams(),
+            complianceOptions: { enableCompliance: { maxRetakes: 2 } },
+          };
+          const { result, rerender, unmount } = renderHook(usePhotoCaptureSightState, {
+            initialProps,
+          });
+          takeAllSights(result);
+          (useMonkState as jest.Mock).mockImplementation(() => ({
+            state: buildStateWithImages(initialProps.inspectionId, initialProps.captureSights, {
+              nonCompliantIndex: 0,
+              retakeCount: 2,
+              nonCompliantStatus,
+            }),
+            dispatch: jest.fn(),
+          }));
+          rerender(initialProps);
+          expect(result.current.isInspectionCompliant).toBe(false);
+          unmount();
+        },
+      );
+
+      it.each([ImageStatus.UPLOADING, ImageStatus.COMPLIANCE_RUNNING, ImageStatus.UPLOAD_FAILED])(
+        'should still block with %s even when the sight is non-mandatory',
+        (nonCompliantStatus) => {
+          const mandatorySightId = sights['test-sight-1'].id;
+          const initialProps: PhotoCaptureSightsParams = {
+            ...createParams(),
+            complianceOptions: { enableCompliance: { mandatorySights: [mandatorySightId] } },
+          };
+          const { result, rerender, unmount } = renderHook(usePhotoCaptureSightState, {
+            initialProps,
+          });
+          takeAllSights(result);
+          (useMonkState as jest.Mock).mockImplementation(() => ({
+            state: buildStateWithImages(initialProps.inspectionId, initialProps.captureSights, {
+              nonCompliantIndex: 1, // test-sight-2 is non-mandatory
+              nonCompliantStatus,
+            }),
+            dispatch: jest.fn(),
+          }));
+          rerender(initialProps);
+          expect(result.current.isInspectionCompliant).toBe(false);
+          unmount();
+        },
+      );
     });
   });
 });

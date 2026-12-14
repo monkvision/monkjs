@@ -309,13 +309,16 @@ export function usePhotoCaptureSightState({
         : {};
     const { mandatorySights, maxRetakes } = blockingOptions;
     const blockingNonCompliantSights = notCompliantSights.filter((sight) => {
+      const latestImage = getInspectionImages(inspectionId, state.images, undefined, true).find(
+        (img) => img.sightId === sight.id,
+      );
+      if (latestImage?.status !== ImageStatus.NOT_COMPLIANT) {
+        return true;
+      }
       if (mandatorySights?.length) {
         return mandatorySights.includes(sight.id);
       }
       if (maxRetakes !== undefined) {
-        const latestImage = getInspectionImages(inspectionId, state.images, undefined, true).find(
-          (img) => img.sightId === sight.id,
-        );
         if ((latestImage?.additionalData?.retake_count ?? 0) >= maxRetakes) {
           return false;
         }
