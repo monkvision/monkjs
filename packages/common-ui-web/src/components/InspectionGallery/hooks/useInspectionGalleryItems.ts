@@ -118,7 +118,11 @@ function getBeautyShots(
   }, []);
 }
 
-function isForgivenNonCompliant(
+/**
+ * Determines whether a `NOT_COMPLIANT` image should be treated as effectively compliant because it is not a
+ * mandatory sight, or because the maximum number of retakes has already been reached for it.
+ */
+export function isForgivenNonCompliant(
   image: Image,
   mandatorySights?: string[],
   maxRetakes?: number,

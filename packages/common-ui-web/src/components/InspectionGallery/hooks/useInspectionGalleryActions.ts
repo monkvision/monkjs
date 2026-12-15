@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, ImageType, Viewpoint } from '@monkvision/types';
+import { Image, ImageStatus, ImageType, Viewpoint } from '@monkvision/types';
 import { useMonkState } from '@monkvision/common';
 import { MonkApiConfig, useMonkApi } from '@monkvision/network';
 import {
@@ -9,12 +9,15 @@ import {
   NavigateToCaptureReason,
 } from '../types';
 import { findLiveImage } from './findLiveImage';
+import { isForgivenNonCompliant } from './useInspectionGalleryItems';
 
 export interface UseInspectionGalleryActionsParams {
   inspectionId: string;
   apiConfig: MonkApiConfig;
   captureMode: boolean;
   onNavigateToCapture?: (options: NavigateToCaptureOptions) => void;
+  mandatorySights?: string[];
+  maxRetakes?: number;
 }
 
 export interface UseInspectionGalleryActionsResult {
@@ -39,6 +42,8 @@ export function useInspectionGalleryActions({
   apiConfig,
   captureMode,
   onNavigateToCapture,
+  mandatorySights,
+  maxRetakes,
 }: UseInspectionGalleryActionsParams): UseInspectionGalleryActionsResult {
   const [clickedImage, setClickedImage] = useState<Image | null>(null);
   const [selectedBeautyShotCandidates, setSelectedBeautyShotCandidates] =
@@ -48,11 +53,15 @@ export function useInspectionGalleryActions({
 
   // Upload retries regenerate `created_at`, so the latest resolved image is the lookup reference.
   const latestImageRef = useRef<Image | null>(null);
-  const selectedImage = useMemo(
-    () =>
-      clickedImage ? findLiveImage(state.images, latestImageRef.current ?? clickedImage) : null,
-    [clickedImage, state.images],
-  );
+  const selectedImage = useMemo(() => {
+    if (!clickedImage) {
+      return null;
+    }
+    const liveImage = findLiveImage(state.images, latestImageRef.current ?? clickedImage);
+    return isForgivenNonCompliant(liveImage, mandatorySights, maxRetakes)
+      ? { ...liveImage, status: ImageStatus.SUCCESS }
+      : liveImage;
+  }, [clickedImage, state.images, mandatorySights, maxRetakes]);
   useEffect(() => {
     latestImageRef.current = selectedImage;
   }, [selectedImage]);

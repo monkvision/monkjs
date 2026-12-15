@@ -54,6 +54,8 @@ export const InspectionGallery = i18nWrap(function InspectionGallery(
     captureMode: props.captureMode,
     isFilterActive: currentFilter !== null,
   });
+  const blockingOptions =
+    props.captureMode && typeof props.enableCompliance === 'object' ? props.enableCompliance : {};
   const {
     selectedImage,
     selectedBeautyShotCandidates,
@@ -66,6 +68,8 @@ export const InspectionGallery = i18nWrap(function InspectionGallery(
     apiConfig: props.apiConfig,
     captureMode: props.captureMode,
     onNavigateToCapture: props.captureMode ? props.onNavigateToCapture : undefined,
+    mandatorySights: blockingOptions.mandatorySights,
+    maxRetakes: blockingOptions.maxRetakes,
   });
 
   if (selectedImage) {
