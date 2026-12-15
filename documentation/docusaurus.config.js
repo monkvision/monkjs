@@ -23,6 +23,7 @@ const config = {
       onBrokenMarkdownLinks: 'warn'
     }
   },
+  plugins: [require.resolve('./plugins/sights-api')],
   presets: [
     [
       'classic',

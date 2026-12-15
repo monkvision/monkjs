@@ -3,6 +3,7 @@ import { SearchBar } from '@site/src/components';
 import { SightCard } from '@site/src/components/Sights/SightCard';
 import clsx from 'clsx';
 import { ReactElement, useRef } from 'react';
+import { useSearchParamLookup } from './hooks';
 import styles from './TopBar.module.css';
 
 export interface ListItem {
@@ -54,6 +55,8 @@ export const tabs: Record<'sights' | 'vehicles' | 'labels', Tab> = {
 
 export function TopBar({ selectedTabKey, onSelectTab, onLookupInput }: TopBarProps) {
   const lookupRef = useRef<HTMLInputElement>(null);
+
+  useSearchParamLookup(lookupRef, onLookupInput);
 
   const selectTab = (tab: Tab) => {
     onSelectTab(tab);
