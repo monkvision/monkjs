@@ -1,4 +1,5 @@
 import { CSSProperties } from 'react';
+import { OcrMode } from '@monkvision/types';
 
 export const RADIUS = 6;
 export const STROKE = 2.5;
@@ -6,7 +7,13 @@ export const STROKE = 2.5;
 export const COLOR_IDLE = 'rgba(255,255,255,0.5)';
 export const COLOR_CONFIRMED = '#22c55e';
 
-export function getCropRegion(isPortrait: boolean) {
+export function getCropRegion(isPortrait: boolean, mode?: OcrMode) {
+  if (mode === OcrMode.VIN) {
+    // VIN plates are long and thin: use an 8:1 strip centered where the default box is.
+    return isPortrait
+      ? { x: 0.1, y: 0.45, w: 0.8, h: 0.1 }
+      : { x: 0.18, y: 0.46, w: 0.64, h: 0.08 };
+  }
   // In portrait the preview is tall: use a wider, shorter strip to avoid an oversized box.
   return isPortrait ? { x: 0.05, y: 0.45, w: 0.9, h: 0.1 } : { x: 0.2, y: 0.4, w: 0.6, h: 0.2 };
 }

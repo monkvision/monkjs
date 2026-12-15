@@ -175,7 +175,7 @@ export function usePhotoCaptureHUDOcrOverlay({
 
   const isFallbackReady = retryCount >= maxOcrRetries || isTimedOut;
   const isPortrait = previewDimensions ? previewDimensions.height > previewDimensions.width : false;
-  const cropRegion = getCropRegion(isPortrait);
+  const cropRegion = getCropRegion(isPortrait, mode);
 
   useEffect(() => {
     loadModels();
