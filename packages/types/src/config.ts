@@ -389,6 +389,8 @@ export type VideoCaptureAppConfig = SharedCaptureAppConfig &
          * The target number of frames to capture over a full 360° walkaround when `videoUploadStrategy` is set to
          * `VideoUploadStrategy.ADAPTIVE_UPLOAD_RATE`. Has no effect otherwise. This value is clamped between 36 and
          * 72 so that the spacing between two captured frames always stays between 5° and 10°.
+         * The recording can be completed once 95% of these frames (rounded up, e.g. 38 / 40) have actually been
+         * captured. Angles that are still missing are shown on the walkaround ring, so the user can go back to them.
          *
          * @default 40
          */
@@ -498,6 +500,8 @@ export type VideoCaptureAppConfig = SharedCaptureAppConfig &
          * The target number of frames to capture over a full 360° walkaround when `videoUploadStrategy` is set to
          * `VideoUploadStrategy.ADAPTIVE_UPLOAD_RATE`. Has no effect otherwise. This value is clamped between 36 and
          * 72 so that the spacing between two captured frames always stays between 5° and 10°.
+         * The recording can be completed once 95% of these frames (rounded up, e.g. 38 / 40) have actually been
+         * captured. Angles that are still missing are shown on the walkaround ring, so the user can go back to them.
          *
          * @default 40
          */

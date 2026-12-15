@@ -168,46 +168,60 @@ export function VideoCaptureHUD({
       alpha,
     });
 
-  const { flushTrigger, capturedFramesCount, effectiveTargetFramesCount, startSegmentTracking } =
-    useSegmentFrameSelection({
-      walkaroundPosition,
-      isRecording: isRecording && isAdaptiveUploadRate,
-      targetFramesCount,
-    });
-
   const {
     processedFrames,
     totalProcessingFrames,
+    hasBufferedFrame,
     onCaptureVideoFrame,
     flushBestFrame,
     discardBestFrame,
+    cancelPendingFlushes,
     resetProcessingCounters,
   } = useFrameSelection({
     handle,
     frameSelectionInterval,
-    flushTrigger: isAdaptiveUploadRate ? flushTrigger : undefined,
+    manualFlush: isAdaptiveUploadRate,
     onFrameSelected,
     onFrameScored: onSelectedFrameScore,
   });
 
+  const {
+    capturedFramesCount,
+    requiredFramesCount,
+    capturedSegments,
+    startSegmentTracking,
+    finishSegmentTracking,
+  } = useSegmentFrameSelection({
+    walkaroundPosition,
+    isRecording: isRecording && isAdaptiveUploadRate,
+    targetFramesCount,
+    hasBufferedFrame,
+    flushBestFrame,
+    discardBestFrame,
+  });
+
   const handleStartWalkaround = useCallback(() => {
-    discardBestFrame();
+    cancelPendingFlushes();
     startWalkaround();
     startSegmentTracking();
-  }, [discardBestFrame, startWalkaround, startSegmentTracking]);
+  }, [cancelPendingFlushes, startWalkaround, startSegmentTracking]);
 
   const handleDiscardVideo = useCallback(() => {
-    discardBestFrame();
+    cancelPendingFlushes();
     resetProcessingCounters();
     discardUploadedImages();
-  }, [discardBestFrame, resetProcessingCounters, discardUploadedImages]);
+  }, [cancelPendingFlushes, resetProcessingCounters, discardUploadedImages]);
 
   const handleRecordingComplete = useCallback(() => {
-    flushBestFrame();
+    if (isAdaptiveUploadRate) {
+      finishSegmentTracking();
+    } else {
+      flushBestFrame();
+    }
     setScreen(
       enableHybridVideo ? VideoCaptureHUDScreen.COMPLETE : VideoCaptureHUDScreen.PROCESSING,
     );
-  }, [flushBestFrame, enableHybridVideo]);
+  }, [isAdaptiveUploadRate, finishSegmentTracking, flushBestFrame, enableHybridVideo]);
 
   const {
     isRecordingPaused,
@@ -229,7 +243,7 @@ export function VideoCaptureHUD({
     coveragePercentage,
     videoUploadStrategy,
     capturedFramesCount,
-    targetFramesCount: effectiveTargetFramesCount,
+    targetFramesCount: requiredFramesCount,
     startWalkaround: handleStartWalkaround,
     onCaptureVideoFrame,
     onRecordingComplete: handleRecordingComplete,
@@ -242,6 +256,8 @@ export function VideoCaptureHUD({
       discardBestFrame();
     }
   }, [isRecordingPaused, discardBestFrame]);
+
+  const displayedSegments = isAdaptiveUploadRate ? capturedSegments : coveredSegments;
 
   const handleTakePictureClick = async () => {
     try {
@@ -278,11 +294,11 @@ export function VideoCaptureHUD({
             walkaroundPosition={isRecording || isRecordingPaused ? walkaroundPosition : 0}
             isRecording={isRecording}
             isRecordingPaused={isRecordingPaused}
-            coveredSegments={isRecording || isRecordingPaused ? coveredSegments : undefined}
+            coveredSegments={isRecording || isRecordingPaused ? displayedSegments : undefined}
             isComplete={isCaptureComplete({
               videoUploadStrategy,
               capturedFramesCount,
-              targetFramesCount: effectiveTargetFramesCount,
+              targetFramesCount: requiredFramesCount,
               coveragePercentage,
             })}
             recordingDurationMs={recordingDurationMs}

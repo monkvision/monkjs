@@ -151,7 +151,7 @@ export interface IsCaptureCompleteParams
  * be completed by the user:
  *
  * - When `videoUploadStrategy` is set to `VideoUploadStrategy.ADAPTIVE_UPLOAD_RATE`, the walkaround is complete once
- * `targetFramesCount` frames have been captured.
+ * `targetFramesCount` frames have been captured (callers pass `requiredFramesCount` here).
  * - Otherwise, it is complete once the vehicle walkaround coverage reaches
  * `MINIMUM_PERCENTAGE_VEHICLE_WALKAROUND_COVERAGE`.
  */
