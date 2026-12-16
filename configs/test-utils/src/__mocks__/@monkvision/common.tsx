@@ -46,6 +46,7 @@ const {
   isNetworkError,
   isInternalServerError,
   getAngleDifference,
+  segmentsToRanges,
 } = jest.requireActual('@monkvision/common');
 
 export = {
@@ -85,6 +86,7 @@ export = {
   isNetworkError,
   isInternalServerError,
   getAngleDifference,
+  segmentsToRanges,
 
   /* Mocks */
   useMonkTheme: jest.fn(() => createTheme()),

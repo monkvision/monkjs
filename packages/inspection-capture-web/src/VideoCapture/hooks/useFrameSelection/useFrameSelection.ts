@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { MonkPicture } from '@monkvision/types';
 import { useInterval, useObjectMemo, useQueue } from '@monkvision/common';
 import { CameraHandle } from '@monkvision/camera-web';
@@ -14,16 +14,18 @@ export interface UseFrameSelectionParams {
    */
   handle: CameraHandle;
   /**
-   * Interval (in milliseconds) at which camera frames should be taken. Ignored if `flushTrigger` is provided.
+   * Interval (in milliseconds) at which camera frames should be taken. Ignored if `manualFlush` is `true`.
    */
   frameSelectionInterval: number;
   /**
-   * If provided, the best buffered frame is flushed every time this value changes, instead of relying on
-   * `frameSelectionInterval`.
+   * When `true`, the best buffered frame is never flushed automatically: the caller is responsible for calling
+   * `flushBestFrame` at the right time (instead of relying on `frameSelectionInterval`).
    *
    * Used for `VideoUploadStrategy.ADAPTIVE_UPLOAD_RATE` strategy.
+   *
+   * @default false
    */
-  flushTrigger?: number;
+  manualFlush?: boolean;
   /**
    * Callback called when a frame has been selected and should be uploaded to the API.
    */
@@ -48,21 +50,32 @@ export interface FrameSelectionHandle {
    */
   totalProcessingFrames: number;
   /**
+   * Boolean indicating if a scored frame is currently buffered, waiting to be flushed.
+   */
+  hasBufferedFrame: boolean;
+  /**
    * Callback called when a video frame should be captured.
    */
   onCaptureVideoFrame: () => void;
   /**
-   * Callback used to upload the currently buffered best frame (if any) to the API, and reset the buffer. Used by the
-   * `VideoUploadStrategy.ADAPTIVE_UPLOAD_RATE` strategy to flush the frame captured in the last angular bucket of the
-   * walkaround, once the recording is complete.
+   * Callback used to upload the currently buffered best frame (if any) to the API, and reset the buffer.
+   *
+   * @returns `true` if a frame was buffered and has been sent for compression and upload, `false` if the buffer was
+   * empty and nothing has been uploaded.
    */
-  flushBestFrame: () => void;
+  flushBestFrame: () => boolean;
   /**
    * Callback used to discard the currently buffered best frame (if any), without uploading it. Used every time the
-   * buffered frame should not be trusted anymore: when the recording is paused (the frame may no longer match the
-   * angle at which the recording resumes), when a new walkaround starts, or when the current recording is discarded.
+   * buffered frame should not be trusted anymore (e.g. when the recording is paused, since the frame may no longer
+   * match the angle at which the recording resumes). Frames that have already been flushed are still uploaded.
    */
   discardBestFrame: () => void;
+  /**
+   * Callback used to discard the currently buffered best frame (if any), and to cancel the upload of every flushed
+   * frame whose compression is still in flight. Used when a new walkaround starts, or when the current recording is
+   * discarded.
+   */
+  cancelPendingFlushes: () => void;
   /**
    * Callback used to clear the processing queue and reset the `processedFrames` and `totalProcessingFrames` counters
    * back to zero. Used when the current recording is discarded, so that the progress displayed during the processing
@@ -83,13 +96,14 @@ export interface FrameSelectionHandle {
 export function useFrameSelection({
   handle,
   frameSelectionInterval,
-  flushTrigger,
+  manualFlush = false,
   onFrameSelected,
   onFrameScored,
 }: UseFrameSelectionParams): FrameSelectionHandle {
   const bestScore = useRef<number | null>(null);
   const bestFrame = useRef<ImageData | null>(null);
   const generation = useRef(0);
+  const [hasBufferedFrame, setHasBufferedFrame] = useState(false);
   const [startedFlushes, setStartedFlushes] = useState(0);
   const [settledFlushes, setSettledFlushes] = useState(0);
   const { handleError } = useMonitoring();
@@ -101,6 +115,7 @@ export function useFrameSelection({
         if (bestScore.current === null || laplaceScores.std > bestScore.current) {
           bestScore.current = laplaceScores.std;
           bestFrame.current = image;
+          setHasBufferedFrame(true);
         }
         resolve();
       }),
@@ -116,8 +131,9 @@ export function useFrameSelection({
     const score = bestScore.current;
     bestScore.current = null;
     bestFrame.current = null;
+    setHasBufferedFrame(false);
     if (frame === null) {
-      return;
+      return false;
     }
     if (score !== null) {
       onFrameScored?.(score);
@@ -133,13 +149,19 @@ export function useFrameSelection({
       })
       .catch(handleError)
       .finally(() => setSettledFlushes((count) => count + 1));
+    return true;
   }, [handle, onFrameSelected, onFrameScored, handleError]);
 
   const discardBestFrame = useCallback(() => {
-    generation.current += 1;
     bestScore.current = null;
     bestFrame.current = null;
+    setHasBufferedFrame(false);
   }, []);
+
+  const cancelPendingFlushes = useCallback(() => {
+    generation.current += 1;
+    discardBestFrame();
+  }, [discardBestFrame]);
 
   const resetProcessingCounters = useCallback(() => {
     setStartedFlushes(0);
@@ -147,26 +169,16 @@ export function useFrameSelection({
     processingQueue.clear();
   }, [processingQueue.clear]);
 
-  useInterval(flushBestFrame, flushTrigger === undefined ? frameSelectionInterval : null);
-
-  const flushBestFrameRef = useRef(flushBestFrame);
-  flushBestFrameRef.current = flushBestFrame;
-  const lastFlushTrigger = useRef(flushTrigger);
-
-  useEffect(() => {
-    if (flushTrigger === undefined || flushTrigger === lastFlushTrigger.current) {
-      return;
-    }
-    lastFlushTrigger.current = flushTrigger;
-    flushBestFrameRef.current();
-  }, [flushTrigger]);
+  useInterval(flushBestFrame, manualFlush ? null : frameSelectionInterval);
 
   return useObjectMemo({
     processedFrames: processingQueue.totalItems - processingQueue.processingCount + settledFlushes,
     totalProcessingFrames: processingQueue.totalItems + startedFlushes,
+    hasBufferedFrame,
     onCaptureVideoFrame,
     flushBestFrame,
     discardBestFrame,
+    cancelPendingFlushes,
     resetProcessingCounters,
   });
 }

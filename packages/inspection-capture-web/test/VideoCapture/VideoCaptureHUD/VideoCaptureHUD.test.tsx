@@ -25,15 +25,19 @@ jest.mock('../../../src/VideoCapture/hooks', () => ({
     processedFrames: 986,
     totalProcessingFrames: 6782,
     onCaptureVideoFrame: jest.fn(),
+    hasBufferedFrame: true,
     flushBestFrame: jest.fn(),
     discardBestFrame: jest.fn(),
+    cancelPendingFlushes: jest.fn(),
     resetProcessingCounters: jest.fn(),
   })),
   useSegmentFrameSelection: jest.fn(() => ({
-    flushTrigger: 12,
     capturedFramesCount: 8,
     effectiveTargetFramesCount: 40,
+    requiredFramesCount: 38,
+    capturedSegments: [{ start: 0, end: 72 }],
     startSegmentTracking: jest.fn(),
+    finishSegmentTracking: jest.fn(),
   })),
   useVideoRecording: jest.fn(() => ({
     isRecordingPaused: true,
@@ -194,10 +198,15 @@ describe('VideoCaptureHUD component', () => {
     const { unmount } = render(<VideoCaptureHUD {...props} />);
 
     const { walkaroundPosition } = (useVehicleWalkaround as jest.Mock).mock.results[0].value;
+    const { hasBufferedFrame, flushBestFrame, discardBestFrame } = (useFrameSelection as jest.Mock)
+      .mock.results[0].value;
     expect(useSegmentFrameSelection).toHaveBeenCalledWith({
       walkaroundPosition,
       isRecording: props.isRecording,
       targetFramesCount: props.targetFramesCount,
+      hasBufferedFrame,
+      flushBestFrame,
+      discardBestFrame,
     });
 
     unmount();
@@ -220,12 +229,11 @@ describe('VideoCaptureHUD component', () => {
     const { unmount } = render(<VideoCaptureHUD {...props} />);
 
     const { onFrameSelected } = (useVideoUploadQueue as jest.Mock).mock.results[0].value;
-    const { flushTrigger } = (useSegmentFrameSelection as jest.Mock).mock.results[0].value;
     expect(useFrameSelection).toHaveBeenCalledWith(
       expect.objectContaining({
         handle: props.handle,
         frameSelectionInterval: props.frameSelectionInterval,
-        flushTrigger,
+        manualFlush: true,
         onFrameSelected,
         onFrameScored: props.onSelectedFrameScore,
       }),
@@ -234,14 +242,12 @@ describe('VideoCaptureHUD component', () => {
     unmount();
   });
 
-  it('should not pass a flushTrigger to the useFrameSelection hook when videoUploadStrategy is fixedUploadRate', () => {
+  it('should not use manual flushes in the useFrameSelection hook when videoUploadStrategy is fixedUploadRate', () => {
     const props = createProps();
     props.videoUploadStrategy = VideoUploadStrategy.FIXED_UPLOAD_RATE;
     const { unmount } = render(<VideoCaptureHUD {...props} />);
 
-    expect(useFrameSelection).toHaveBeenCalledWith(
-      expect.objectContaining({ flushTrigger: undefined }),
-    );
+    expect(useFrameSelection).toHaveBeenCalledWith(expect.objectContaining({ manualFlush: false }));
 
     unmount();
   });
@@ -252,9 +258,8 @@ describe('VideoCaptureHUD component', () => {
 
     const { onCaptureVideoFrame } = (useFrameSelection as jest.Mock).mock.results[0].value;
     const { coveragePercentage } = (useVehicleWalkaround as jest.Mock).mock.results[0].value;
-    const { capturedFramesCount, effectiveTargetFramesCount } = (
-      useSegmentFrameSelection as jest.Mock
-    ).mock.results[0].value;
+    const { capturedFramesCount, requiredFramesCount } = (useSegmentFrameSelection as jest.Mock)
+      .mock.results[0].value;
     expect(useVideoRecording).toHaveBeenCalledWith(
       expect.objectContaining({
         isRecording: props.isRecording,
@@ -264,7 +269,7 @@ describe('VideoCaptureHUD component', () => {
         enforceOrientation: props.enforceOrientation,
         videoUploadStrategy: props.videoUploadStrategy,
         capturedFramesCount,
-        targetFramesCount: effectiveTargetFramesCount,
+        targetFramesCount: requiredFramesCount,
         coveragePercentage,
         startWalkaround: expect.any(Function),
         onCaptureVideoFrame,
@@ -570,22 +575,22 @@ describe('VideoCaptureHUD component', () => {
     unmount();
   });
 
-  it('should discard the buffered frame before deleting the uploaded images when the video is discarded', () => {
+  it('should cancel the pending flushes before deleting the uploaded images when the video is discarded', () => {
     const props = createProps();
     mockNotPaused();
     const { unmount } = render(<VideoCaptureHUD {...props} />);
 
-    const { discardBestFrame } = (useFrameSelection as jest.Mock).mock.results[0].value;
+    const { cancelPendingFlushes } = (useFrameSelection as jest.Mock).mock.results[0].value;
     const { discardUploadedImages } = (useVideoUploadQueue as jest.Mock).mock.results[0].value;
     const { onDiscardVideo } = (useVideoRecording as jest.Mock).mock.calls[0][0];
-    expect(discardBestFrame).not.toHaveBeenCalled();
+    expect(cancelPendingFlushes).not.toHaveBeenCalled();
     expect(discardUploadedImages).not.toHaveBeenCalled();
     act(() => {
       onDiscardVideo();
     });
-    expect(discardBestFrame).toHaveBeenCalled();
+    expect(cancelPendingFlushes).toHaveBeenCalled();
     expect(discardUploadedImages).toHaveBeenCalled();
-    expect((discardBestFrame as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+    expect((cancelPendingFlushes as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
       (discardUploadedImages as jest.Mock).mock.invocationCallOrder[0],
     );
 
@@ -608,19 +613,21 @@ describe('VideoCaptureHUD component', () => {
     unmount();
   });
 
-  it('should mark the capture as complete in adaptive upload rate mode once the target frame count is reached', () => {
+  it('should mark the capture as complete in adaptive upload rate mode once the required frame count is reached', () => {
     const props = createProps();
     const { unmount: unmountIncomplete } = render(<VideoCaptureHUD {...props} />);
-    // Default mocks: 8 captured frames out of 40.
+    // Default mocks: 8 captured frames out of 38 required.
     expectPropsOnChildMock(VideoCaptureRecording, { isComplete: false });
     unmountIncomplete();
 
     const defaultImplementation = (useSegmentFrameSelection as jest.Mock).getMockImplementation();
     (useSegmentFrameSelection as jest.Mock).mockImplementation(() => ({
-      flushTrigger: 12,
-      capturedFramesCount: 40,
+      capturedFramesCount: 38,
       effectiveTargetFramesCount: 40,
+      requiredFramesCount: 38,
+      capturedSegments: [],
       startSegmentTracking: jest.fn(),
+      finishSegmentTracking: jest.fn(),
     }));
     try {
       const { unmount } = render(<VideoCaptureHUD {...props} />);
@@ -654,8 +661,29 @@ describe('VideoCaptureHUD component', () => {
     }
   });
 
-  it('should flush the buffered frame before showing the processing screen when the recording completes', () => {
+  it('should finish the segment tracking before showing the processing screen when the recording completes', () => {
     const props = createProps();
+    const { unmount } = render(<VideoCaptureHUD {...props} />);
+
+    const { flushBestFrame } = (useFrameSelection as jest.Mock).mock.results[0].value;
+    const { finishSegmentTracking } = (useSegmentFrameSelection as jest.Mock).mock.results[0].value;
+    const { onRecordingComplete } = (useVideoRecording as jest.Mock).mock.calls[0][0];
+    expect(finishSegmentTracking).not.toHaveBeenCalled();
+    act(() => {
+      onRecordingComplete();
+    });
+    expect(finishSegmentTracking).toHaveBeenCalled();
+    expect(flushBestFrame).not.toHaveBeenCalled();
+    expect(VideoCaptureProcessing).toHaveBeenCalled();
+    expect((finishSegmentTracking as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+      (VideoCaptureProcessing as jest.Mock).mock.invocationCallOrder[0],
+    );
+
+    unmount();
+  });
+
+  it('should flush the buffered frame before showing the processing screen when the recording completes in fixed upload rate mode', () => {
+    const props = { ...createProps(), videoUploadStrategy: VideoUploadStrategy.FIXED_UPLOAD_RATE };
     const { unmount } = render(<VideoCaptureHUD {...props} />);
 
     const { flushBestFrame } = (useFrameSelection as jest.Mock).mock.results[0].value;
@@ -674,21 +702,21 @@ describe('VideoCaptureHUD component', () => {
     unmount();
   });
 
-  it('should discard the buffered frame when a new walkaround starts', () => {
+  it('should cancel the pending flushes when a new walkaround starts', () => {
     const props = createProps();
     mockNotPaused();
     const { unmount } = render(<VideoCaptureHUD {...props} />);
 
-    const { discardBestFrame } = (useFrameSelection as jest.Mock).mock.results[0].value;
+    const { cancelPendingFlushes } = (useFrameSelection as jest.Mock).mock.results[0].value;
     const { startWalkaround } = (useVehicleWalkaround as jest.Mock).mock.results[0].value;
     const { startSegmentTracking } = (useSegmentFrameSelection as jest.Mock).mock.results[0].value;
     const { startWalkaround: handleStartWalkaround } = (useVideoRecording as jest.Mock).mock
       .calls[0][0];
-    expect(discardBestFrame).not.toHaveBeenCalled();
+    expect(cancelPendingFlushes).not.toHaveBeenCalled();
     act(() => {
       handleStartWalkaround();
     });
-    expect(discardBestFrame).toHaveBeenCalled();
+    expect(cancelPendingFlushes).toHaveBeenCalled();
     expect(startWalkaround).toHaveBeenCalled();
     expect(startSegmentTracking).toHaveBeenCalled();
 
@@ -706,6 +734,26 @@ describe('VideoCaptureHUD component', () => {
     expect(results.length).toBeGreaterThan(resultsBeforeRerender);
     const { discardBestFrame } = results[results.length - 1].value;
     expect(discardBestFrame).toHaveBeenCalled();
+
+    unmount();
+  });
+
+  it('should display the captured segments on the walkaround ring in adaptive upload rate mode', () => {
+    const props = createProps();
+    const { unmount } = render(<VideoCaptureHUD {...props} />);
+
+    const { capturedSegments } = (useSegmentFrameSelection as jest.Mock).mock.results[0].value;
+    expectPropsOnChildMock(VideoCaptureRecording, { coveredSegments: capturedSegments });
+
+    unmount();
+  });
+
+  it('should display the walkaround coverage on the ring in fixed upload rate mode', () => {
+    const props = { ...createProps(), videoUploadStrategy: VideoUploadStrategy.FIXED_UPLOAD_RATE };
+    const { unmount } = render(<VideoCaptureHUD {...props} />);
+
+    const { coveredSegments } = (useVehicleWalkaround as jest.Mock).mock.results[0].value;
+    expectPropsOnChildMock(VideoCaptureRecording, { coveredSegments });
 
     unmount();
   });

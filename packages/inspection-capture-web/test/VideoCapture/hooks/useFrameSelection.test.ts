@@ -284,7 +284,7 @@ describe('useFrameSelection hook', () => {
     unmount();
   });
 
-  it('should not call onFrameSelected for a flush that was discarded while its compression was in flight', async () => {
+  it('should still upload a flushed frame when the buffer is discarded while its compression is in flight', async () => {
     const initialProps = createProps();
     const deferred = createDeferred<{ blob: unknown; uri: string }>();
     (initialProps.handle.compressImage as jest.Mock).mockImplementation(() => deferred.promise);
@@ -306,7 +306,68 @@ describe('useFrameSelection hook', () => {
       await deferred.promise;
     });
 
+    expect(initialProps.onFrameSelected).toHaveBeenCalledTimes(1);
+
+    unmount();
+  });
+
+  it('should not call onFrameSelected for a flush cancelled while its compression was in flight', async () => {
+    const initialProps = createProps();
+    const deferred = createDeferred<{ blob: unknown; uri: string }>();
+    (initialProps.handle.compressImage as jest.Mock).mockImplementation(() => deferred.promise);
+    const { result, unmount } = renderHook(() => useFrameSelection(initialProps));
+    const processingFunction = (useQueue as jest.Mock).mock.calls[0][0];
+    const image = { data: [1], width: 11, height: 12 } as unknown as ImageData;
+
+    await act(async () => {
+      await processingFunction(image);
+    });
+    act(() => {
+      result.current.flushBestFrame();
+    });
+    act(() => {
+      result.current.cancelPendingFlushes();
+    });
+    await act(async () => {
+      deferred.resolve({ blob: {}, uri: 'test' });
+      await deferred.promise;
+    });
+
     expect(initialProps.onFrameSelected).not.toHaveBeenCalled();
+
+    unmount();
+  });
+
+  it('should report whether a frame is buffered, and whether a flush actually uploaded a frame', async () => {
+    const initialProps = createProps();
+    const { result, unmount } = renderHook(() => useFrameSelection(initialProps));
+    const processingFunction = (useQueue as jest.Mock).mock.calls[0][0];
+    const image = { data: [1], width: 11, height: 12 } as unknown as ImageData;
+
+    expect(result.current.hasBufferedFrame).toBe(false);
+    let flushed: boolean | undefined;
+    act(() => {
+      flushed = result.current.flushBestFrame();
+    });
+    expect(flushed).toBe(false);
+
+    await act(async () => {
+      await processingFunction(image);
+    });
+    expect(result.current.hasBufferedFrame).toBe(true);
+    await act(async () => {
+      flushed = result.current.flushBestFrame();
+    });
+    expect(flushed).toBe(true);
+    expect(result.current.hasBufferedFrame).toBe(false);
+
+    await act(async () => {
+      await processingFunction(image);
+    });
+    act(() => {
+      result.current.discardBestFrame();
+    });
+    expect(result.current.hasBufferedFrame).toBe(false);
 
     unmount();
   });
@@ -362,79 +423,13 @@ describe('useFrameSelection hook', () => {
     unmount();
   });
 
-  it('should flush on every flushTrigger change and disable the interval, when flushTrigger is provided', async () => {
-    const initialProps = { ...createProps(), flushTrigger: 0 };
-    const { rerender, unmount } = renderHook(
-      (props: UseFrameSelectionParams) => useFrameSelection(props),
-      { initialProps },
-    );
+  it('should disable the interval flush when manualFlush is true', () => {
+    const initialProps = { ...createProps(), manualFlush: true };
+    const { unmount } = renderHook((props: UseFrameSelectionParams) => useFrameSelection(props), {
+      initialProps,
+    });
 
     expect(useInterval).toHaveBeenCalledWith(expect.any(Function), null);
-    const processingFunction = (useQueue as jest.Mock).mock.calls[0][0];
-    const image = { data: [1], width: 11, height: 12 } as unknown as ImageData;
-    await act(async () => {
-      await processingFunction(image);
-    });
-    expect(initialProps.handle.compressImage).not.toHaveBeenCalled();
-
-    await act(async () => {
-      rerender({ ...initialProps, flushTrigger: 1 });
-    });
-
-    expect(initialProps.handle.compressImage).toHaveBeenCalledTimes(1);
-    expect(initialProps.handle.compressImage).toHaveBeenCalledWith(image);
-
-    unmount();
-  });
-
-  it('should not flush when the handle and the callbacks are re-created but flushTrigger is unchanged', async () => {
-    const initialProps = { ...createProps(), flushTrigger: 3 };
-    const { rerender, unmount } = renderHook(
-      (props: UseFrameSelectionParams) => useFrameSelection(props),
-      { initialProps },
-    );
-    const processingFunction = (useQueue as jest.Mock).mock.calls[0][0];
-    const image = { data: [1], width: 11, height: 12 } as unknown as ImageData;
-    await act(async () => {
-      await processingFunction(image);
-    });
-
-    const newProps = { ...createProps(), flushTrigger: 3 };
-    await act(async () => {
-      rerender(newProps);
-    });
-
-    expect(initialProps.handle.compressImage).not.toHaveBeenCalled();
-    expect(newProps.handle.compressImage).not.toHaveBeenCalled();
-    expect(initialProps.onFrameSelected).not.toHaveBeenCalled();
-    expect(newProps.onFrameSelected).not.toHaveBeenCalled();
-
-    await act(async () => {
-      rerender({ ...newProps, flushTrigger: 4 });
-    });
-
-    expect(newProps.handle.compressImage).toHaveBeenCalledTimes(1);
-
-    unmount();
-  });
-
-  it('should not flush when the initial flushTrigger value is observed again', async () => {
-    const initialProps = { ...createProps(), flushTrigger: 0 };
-    const { rerender, unmount } = renderHook(
-      (props: UseFrameSelectionParams) => useFrameSelection(props),
-      { initialProps },
-    );
-    const processingFunction = (useQueue as jest.Mock).mock.calls[0][0];
-    const image = { data: [1], width: 11, height: 12 } as unknown as ImageData;
-    await act(async () => {
-      await processingFunction(image);
-    });
-
-    await act(async () => {
-      rerender({ ...initialProps, flushTrigger: 0 });
-    });
-
-    expect(initialProps.handle.compressImage).not.toHaveBeenCalled();
 
     unmount();
   });
