@@ -6,3 +6,5 @@ export * from './useSegmentFrameSelection';
 export * from './useVideoUploadQueue';
 export * from './useFastMovementsDetection';
 export * from './useHybridVideoState';
+export * from './useVideoComplianceCheck';
+export * from './useMissingAngleRecovery';

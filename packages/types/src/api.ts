@@ -7,6 +7,7 @@ import { AdditionalData, TaskName, Vehicle } from './state';
  */
 export enum MonkApiPermission {
   TASK_COMPLIANCES = 'monk_core_api:compliances',
+  TASK_COMPLIANCES_VIDEO = 'monk_core_api:compliances_video',
   TASK_DAMAGE_DETECTION = 'monk_core_api:damage_detection',
   TASK_DAMAGE_IMAGES_OCR = 'monk_core_api:images_ocr',
   TASK_DAMAGE_REPAIR_ESTIMATE = 'monk_core_api:repair_estimate',
@@ -214,7 +215,9 @@ export interface CreateInspectionOptions {
    */
   enablePricingV1?: boolean;
   /**
-   * Boolean indicating if the inspection to create will be used with the VideoCapture workflow or not.
+   * Boolean indicating if the inspection to create will be used with the VideoCapture workflow or not. When set to
+   * true, a `compliances_video` task is added to the inspection at creation, used to check the coverage of the video
+   * frames uploaded to the inspection (see the `compliances` field on the `Inspection` entity for video mode results).
    *
    * @default false
    */

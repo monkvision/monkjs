@@ -2,7 +2,7 @@ import { AnalyticsProvider } from '@monkvision/analytics';
 import { getEnvOrThrow } from '@monkvision/common';
 import { MonitoringProvider } from '@monkvision/monitoring';
 import { Auth0Provider } from '@auth0/auth0-react';
-import { AppRouter } from './components';
+import { AppRouter } from './pages/AppRouter';
 import { posthogAnalyticsAdapter } from './posthog';
 import { sentryMonitoringAdapter } from './sentry';
 

@@ -1,12 +1,6 @@
 import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthGuard } from '@monkvision/common-ui-web';
-import {
-  CreateInspectionPage,
-  InspectionCompletePage,
-  LoginPage,
-  Page,
-  VideoCapturePage,
-} from '../pages';
+import { CreateInspectionPage, InspectionCompletePage, LoginPage, Page, VideoCapturePage } from '.';
 import { App } from './App';
 
 export function AppRouter() {

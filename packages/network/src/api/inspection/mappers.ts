@@ -13,6 +13,8 @@ import {
   Image,
   ImageRegion,
   Inspection,
+  InspectionCompliances,
+  InspectionComplianceStatus,
   MileageUnit,
   MonkEntityType,
   Part,
@@ -37,11 +39,13 @@ import {
 import {
   ApiAllInspectionsVerboseGet,
   ApiCommentSeverityValue,
+  ApiComplianceVideoTaskPostComponent,
   ApiDamageDetectionTaskPostComponent,
   type ApiDamageIds,
   ApiHinlTaskPostComponent,
   ApiImageRegion,
   ApiImagesOCRTaskPostComponent,
+  ApiInspectionComplianceResults,
   ApiInspectionGet,
   ApiInspectionPost,
   ApiOdometerTaskPostComponent,
@@ -391,6 +395,29 @@ function mapWheelAnalysis(
   );
 }
 
+function mapInspectionCompliances(
+  compliances?: ApiInspectionComplianceResults | null,
+): InspectionCompliances | undefined {
+  if (!compliances) {
+    return undefined;
+  }
+  const coverageByAngle = compliances.compliance_issues?.completeness?.coverage_by_angle;
+  return {
+    status: compliances.compliance_status as InspectionComplianceStatus,
+    issues: coverageByAngle
+      ? {
+          completeness: {
+            coverageByAngle: coverageByAngle.map((sector) => ({
+              start: sector.start,
+              end: sector.end,
+              isCovered: sector.is_covered,
+            })),
+          },
+        }
+      : undefined,
+  };
+}
+
 function mapInspection(
   response: ApiInspectionGet | ApiAllInspectionsVerboseGet,
   ids: {
@@ -421,6 +448,8 @@ function mapInspection(
       type: response.inspection_type,
     }),
     additionalData: response.additional_data,
+    compliances:
+      'compliances' in response ? mapInspectionCompliances(response.compliances) : undefined,
   };
 }
 
@@ -647,6 +676,12 @@ function getWarningLightsOptions(
     : undefined;
 }
 
+function getComplianceVideoOptions(
+  options: CreateInspectionOptions,
+): ApiComplianceVideoTaskPostComponent | undefined {
+  return options.isVideoCapture ? { status: ProgressStatus.NOT_STARTED } : undefined;
+}
+
 function getTasksOptions(options: CreateInspectionOptions): ApiTasksComponent {
   return {
     damage_detection: getDamageDetectionOptions(options),
@@ -656,6 +691,7 @@ function getTasksOptions(options: CreateInspectionOptions): ApiTasksComponent {
     pricing: getPricingOptions(options),
     odometer: getOdometerOptions(options),
     warning_lights: getWarningLightsOptions(options),
+    compliances_video: getComplianceVideoOptions(options),
   };
 }
 
@@ -705,7 +741,6 @@ export function mapApiInspectionPost(options: CreateInspectionOptions): ApiInspe
       monk_sdk_version: sdkVersion,
       damage_detection_version: 'v2',
       use_dynamic_crops: options.useDynamicCrops ?? true,
-      is_video_capture: options.isVideoCapture ?? false,
       ...options.additionalData,
     },
   };

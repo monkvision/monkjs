@@ -129,6 +129,23 @@
       "title": "Video vozidla dokončeno",
       "text": "Dále pořiďte několik fotografií pro zachycení detailů a dokončení kontroly.",
       "button": "Zahájit fotografování"
+    },
+    "compliance": {
+      "checking": "Kontrola pokrytí vozidla…",
+      "result": {
+        "compliant": "Video pokrývá celé vozidlo.",
+        "nonCompliant": "Některé části vozidla nebyly pokryty: {{sectors}}",
+        "unknown": "Úplné pokrytí se nepodařilo včas ověřit.",
+        "continue": "Pokračovat"
+      },
+      "sectors": {
+        "front": "Přední část",
+        "frontRight": "Pravá přední část",
+        "rearRight": "Pravá zadní část",
+        "rear": "Zadní část",
+        "rearLeft": "Levá zadní část",
+        "frontLeft": "Levá přední část"
+      }
     }
   },
   "orientationEnforcer": {

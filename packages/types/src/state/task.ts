@@ -46,6 +46,11 @@ export enum TaskName {
    */
   COMPLIANCES = 'compliances',
   /**
+   * Compliance checks (coverage, missing angles etc.) performed on the frames of a VideoCapture inspection. This task
+   * is independent from `COMPLIANCES`, which covers photo-based compliance checks.
+   */
+  COMPLIANCES_VIDEO = 'compliances_video',
+  /**
    * Human in the Loop is a service to include a layer of manual damage detection on top of AI damage detection. After
    * damages are detected they are sent to an annotator that will review them and edit them if needed.
    */

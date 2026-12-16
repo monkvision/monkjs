@@ -129,6 +129,23 @@
       "title": "Video vehicul finalizat",
       "text": "Apoi, faceți câteva fotografii pentru a surprinde detaliile și a finaliza inspecția.",
       "button": "Începe captura foto"
+    },
+    "compliance": {
+      "checking": "Se verifică acoperirea vehiculului…",
+      "result": {
+        "compliant": "Videoclipul acoperă întregul vehicul.",
+        "nonCompliant": "Unele zone ale vehiculului nu au fost acoperite: {{sectors}}",
+        "unknown": "Nu am putut verifica acoperirea completă la timp.",
+        "continue": "Continuă"
+      },
+      "sectors": {
+        "front": "Față",
+        "frontRight": "Față dreapta",
+        "rearRight": "Spate dreapta",
+        "rear": "Spate",
+        "rearLeft": "Spate stânga",
+        "frontLeft": "Față stânga"
+      }
     }
   },
   "orientationEnforcer": {
