@@ -104,6 +104,74 @@ describe('useInspectionGalleryActions hook', () => {
     });
   });
 
+  describe('forgiven non-compliant sights', () => {
+    it('should show the sight as compliant in the detail view when forgiven by maxRetakes', () => {
+      const image = {
+        id: 'forgiven-retake-image',
+        sightId: 'sight-1',
+        status: ImageStatus.NOT_COMPLIANT,
+        additionalData: { retake_count: 2 },
+      } as unknown as Image;
+      const state = { ...createEmptyMonkState(), images: [image] };
+      (useMonkState as jest.Mock).mockImplementation(() => ({ state }));
+      const params = createParams({ maxRetakes: 2 });
+      const { result, unmount } = renderHook(useInspectionGalleryActions, {
+        initialProps: params,
+      });
+
+      act(() => {
+        result.current.handleItemClick({ isAddDamage: false, isTaken: true, image });
+      });
+
+      expect(result.current.selectedImage?.status).toEqual(ImageStatus.SUCCESS);
+      unmount();
+    });
+
+    it('should keep the sight as not compliant in the detail view when the retake limit is not reached', () => {
+      const image = {
+        id: 'not-yet-forgiven-retake-image',
+        sightId: 'sight-1',
+        status: ImageStatus.NOT_COMPLIANT,
+        additionalData: { retake_count: 1 },
+      } as unknown as Image;
+      const state = { ...createEmptyMonkState(), images: [image] };
+      (useMonkState as jest.Mock).mockImplementation(() => ({ state }));
+      const params = createParams({ maxRetakes: 2 });
+      const { result, unmount } = renderHook(useInspectionGalleryActions, {
+        initialProps: params,
+      });
+
+      act(() => {
+        result.current.handleItemClick({ isAddDamage: false, isTaken: true, image });
+      });
+
+      expect(result.current.selectedImage?.status).toEqual(ImageStatus.NOT_COMPLIANT);
+      unmount();
+    });
+
+    it('should keep a mandatory sight as not compliant in the detail view even past the retake limit', () => {
+      const image = {
+        id: 'mandatory-retake-image',
+        sightId: 'sight-1',
+        status: ImageStatus.NOT_COMPLIANT,
+        additionalData: { retake_count: 2 },
+      } as unknown as Image;
+      const state = { ...createEmptyMonkState(), images: [image] };
+      (useMonkState as jest.Mock).mockImplementation(() => ({ state }));
+      const params = createParams({ mandatorySights: ['sight-1'], maxRetakes: 2 });
+      const { result, unmount } = renderHook(useInspectionGalleryActions, {
+        initialProps: params,
+      });
+
+      act(() => {
+        result.current.handleItemClick({ isAddDamage: false, isTaken: true, image });
+      });
+
+      expect(result.current.selectedImage?.status).toEqual(ImageStatus.NOT_COMPLIANT);
+      unmount();
+    });
+  });
+
   describe('handleItemClick', () => {
     it('should navigate to capture with ADD_DAMAGE reason when clicking add damage item in capture mode', () => {
       const params = createParams();
