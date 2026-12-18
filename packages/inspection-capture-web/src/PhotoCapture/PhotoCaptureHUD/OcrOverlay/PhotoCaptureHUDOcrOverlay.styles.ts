@@ -14,8 +14,8 @@ export function getCropRegion(isPortrait: boolean, mode?: OcrMode) {
       ? { x: 0.1, y: 0.45, w: 0.8, h: 0.1 }
       : { x: 0.18, y: 0.46, w: 0.64, h: 0.08 };
   }
-  // In portrait the preview is tall: use a wider, shorter strip to avoid an oversized box.
-  return isPortrait ? { x: 0.05, y: 0.45, w: 0.9, h: 0.1 } : { x: 0.2, y: 0.4, w: 0.6, h: 0.2 };
+  // Use a 3.5:1 strip in both orientations, centered where the default box was.
+  return isPortrait ? { x: 0.325, y: 0.45, w: 0.35, h: 0.1 } : { x: 0.15, y: 0.4, w: 0.7, h: 0.2 };
 }
 
 export function getPerimeter(w: number, h: number): number {
