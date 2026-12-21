@@ -664,11 +664,11 @@ describe('useInspectionGalleryItems hook', () => {
   });
 
   describe('forgiven non-compliant display', () => {
-    it('should display a non-mandatory NOT_COMPLIANT sight as SUCCESS when mandatorySights is set', () => {
+    it('should keep a non-mandatory NOT_COMPLIANT sight as NOT_COMPLIANT when mandatorySights is set but maxRetakes is not reached', () => {
       const mandatorySightId = sights['test-sight-1'].id;
       const initialProps: InspectionGalleryProps = {
         ...createProps(),
-        enableCompliance: { mandatorySights: [mandatorySightId] },
+        enableCompliance: { mandatorySights: [mandatorySightId], maxRetakes: 2 },
       };
       const state = createEmptyMonkState();
       state.images.push({
@@ -676,6 +676,38 @@ describe('useInspectionGalleryItems hook', () => {
         inspectionId: initialProps.inspectionId,
         sightId: 'test-sight-2', // non-mandatory
         status: ImageStatus.NOT_COMPLIANT,
+        additionalData: { retake_count: 1 },
+      } as unknown as Image);
+      (useMonkState as jest.Mock).mockImplementation(() => ({ state }));
+
+      const { result, unmount } = renderHook(
+        (props: InspectionGalleryProps) => useInspectionGalleryItems(props),
+        { initialProps },
+      );
+
+      const item = result.current.find(
+        (i) => !i.isAddDamage && i.isTaken && i.image.sightId === 'test-sight-2',
+      );
+      expect(item).toBeDefined();
+      expect(!item!.isAddDamage && item!.isTaken && item!.image.status).toBe(
+        ImageStatus.NOT_COMPLIANT,
+      );
+      unmount();
+    });
+
+    it('should display a non-mandatory NOT_COMPLIANT sight as SUCCESS once maxRetakes is reached, even when mandatorySights is set', () => {
+      const mandatorySightId = sights['test-sight-1'].id;
+      const initialProps: InspectionGalleryProps = {
+        ...createProps(),
+        enableCompliance: { mandatorySights: [mandatorySightId], maxRetakes: 2 },
+      };
+      const state = createEmptyMonkState();
+      state.images.push({
+        id: 'nc-image',
+        inspectionId: initialProps.inspectionId,
+        sightId: 'test-sight-2', // non-mandatory
+        status: ImageStatus.NOT_COMPLIANT,
+        additionalData: { retake_count: 2 },
       } as unknown as Image);
       (useMonkState as jest.Mock).mockImplementation(() => ({ state }));
 
@@ -692,11 +724,11 @@ describe('useInspectionGalleryItems hook', () => {
       unmount();
     });
 
-    it('should keep a mandatory NOT_COMPLIANT sight as NOT_COMPLIANT', () => {
+    it('should keep a mandatory NOT_COMPLIANT sight as NOT_COMPLIANT even past the retake limit', () => {
       const mandatorySightId = sights['test-sight-1'].id;
       const initialProps: InspectionGalleryProps = {
         ...createProps(),
-        enableCompliance: { mandatorySights: [mandatorySightId] },
+        enableCompliance: { mandatorySights: [mandatorySightId], maxRetakes: 2 },
       };
       const state = createEmptyMonkState();
       state.images.push({
@@ -704,6 +736,7 @@ describe('useInspectionGalleryItems hook', () => {
         inspectionId: initialProps.inspectionId,
         sightId: 'test-sight-1', // mandatory
         status: ImageStatus.NOT_COMPLIANT,
+        additionalData: { retake_count: 2 },
       } as unknown as Image);
       (useMonkState as jest.Mock).mockImplementation(() => ({ state }));
 

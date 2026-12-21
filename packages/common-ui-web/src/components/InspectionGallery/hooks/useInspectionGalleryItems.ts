@@ -130,8 +130,8 @@ export function isForgivenNonCompliant(
   if (image.status !== ImageStatus.NOT_COMPLIANT || !image.sightId) {
     return false;
   }
-  if (mandatorySights?.length) {
-    return !mandatorySights.includes(image.sightId);
+  if (mandatorySights?.length && mandatorySights.includes(image.sightId)) {
+    return false;
   }
   if (maxRetakes !== undefined) {
     if ((image.additionalData?.retake_count ?? 0) >= maxRetakes) {

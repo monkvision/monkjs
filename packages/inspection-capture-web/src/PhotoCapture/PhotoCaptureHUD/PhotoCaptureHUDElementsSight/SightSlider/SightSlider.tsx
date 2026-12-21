@@ -4,6 +4,7 @@ import { useSightLabel } from '@monkvision/common';
 import { labels } from '@monkvision/sights';
 import { SightSliderButton } from './SightSliderButton';
 import { useSightSliderStyles } from './hooks';
+import { isSightImageForgiven } from '../../../hooks';
 
 /**
  * Props of the SightSlider component.
@@ -33,6 +34,14 @@ export interface SightSliderProps {
    * The current images taken by the user (ignoring retaken pictures etc.).
    */
   images: Image[];
+  /**
+   * Sight IDs that always block completion when non-compliant, ignoring `maxRetakes`.
+   */
+  mandatorySights?: string[];
+  /**
+   * Number of retakes after which a non-mandatory, non-compliant sight is forgiven.
+   */
+  maxRetakes?: number;
 }
 
 const scrollToSelectedSight = (
@@ -54,14 +63,24 @@ interface SightSliderItem {
   status?: ImageStatus;
 }
 
-function useSightSliderItems(sights: Sight[], images: Image[]): SightSliderItem[] {
+function useSightSliderItems(
+  sights: Sight[],
+  images: Image[],
+  mandatorySights?: string[],
+  maxRetakes?: number,
+): SightSliderItem[] {
   return useMemo(
     () =>
-      sights.map((sight) => ({
-        sight,
-        status: images.find((image) => image.sightId === sight.id)?.status,
-      })),
-    [sights, images],
+      sights.map((sight) => {
+        const image = images.find((img) => img.sightId === sight.id);
+        return {
+          sight,
+          status: isSightImageForgiven(image, mandatorySights, maxRetakes)
+            ? ImageStatus.SUCCESS
+            : image?.status,
+        };
+      }),
+    [sights, images, mandatorySights, maxRetakes],
   );
 }
 
@@ -77,8 +96,10 @@ export function SightSlider({
   onSelectedSight = () => {},
   onRetakeSight = () => {},
   images,
+  mandatorySights,
+  maxRetakes,
 }: SightSliderProps) {
-  const items = useSightSliderItems(sights, images);
+  const items = useSightSliderItems(sights, images, mandatorySights, maxRetakes);
   const { label } = useSightLabel({ labels });
   const { container } = useSightSliderStyles();
   const ref = useRef<HTMLDivElement>(null);

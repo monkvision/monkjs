@@ -54,6 +54,14 @@ export interface PhotoCaptureHUDElementsSightProps
    */
   images: Image[];
   /**
+   * Sight IDs that always block completion when non-compliant, ignoring `maxRetakes`.
+   */
+  mandatorySights?: string[];
+  /**
+   * Number of retakes after which a non-mandatory, non-compliant sight is forgiven.
+   */
+  maxRetakes?: number;
+  /**
    * Boolean indicating whether the sight guidelines should be displayed.
    */
   showSightGuidelines?: boolean;

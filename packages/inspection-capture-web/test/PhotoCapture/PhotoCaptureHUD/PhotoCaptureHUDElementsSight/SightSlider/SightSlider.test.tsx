@@ -95,4 +95,73 @@ describe('SightSlider component', () => {
     unmount();
     (useSightLabel as jest.Mock).mockClear();
   });
+
+  describe('forgiven non-compliant sights', () => {
+    beforeEach(() => {
+      (useSightLabel as jest.Mock).mockImplementation(() => ({
+        label: (sight: Sight) => sight.id,
+      }));
+    });
+
+    function getButtonPropsFor(sightId: string) {
+      return (SightSliderButton as unknown as jest.Mock).mock.calls.find(
+        (args) => args[0].label === sightId,
+      )?.[0] as SightSliderButtonProps;
+    }
+
+    it('should display a non-mandatory NOT_COMPLIANT sight as SUCCESS once retake_count >= maxRetakes', () => {
+      const props: SightSliderProps = {
+        ...createProps(),
+        maxRetakes: 2,
+        images: [
+          {
+            sightId: 'test-sight-1',
+            status: ImageStatus.NOT_COMPLIANT,
+            additionalData: { retake_count: 2 },
+          },
+        ] as Image[],
+      };
+      const { unmount } = render(<SightSlider {...props} />);
+
+      expect(getButtonPropsFor('test-sight-1').status).toEqual(ImageStatus.SUCCESS);
+      unmount();
+    });
+
+    it('should keep a non-mandatory NOT_COMPLIANT sight as NOT_COMPLIANT when retake_count < maxRetakes', () => {
+      const props: SightSliderProps = {
+        ...createProps(),
+        maxRetakes: 2,
+        images: [
+          {
+            sightId: 'test-sight-1',
+            status: ImageStatus.NOT_COMPLIANT,
+            additionalData: { retake_count: 1 },
+          },
+        ] as Image[],
+      };
+      const { unmount } = render(<SightSlider {...props} />);
+
+      expect(getButtonPropsFor('test-sight-1').status).toEqual(ImageStatus.NOT_COMPLIANT);
+      unmount();
+    });
+
+    it('should keep a mandatory NOT_COMPLIANT sight as NOT_COMPLIANT even past the retake limit', () => {
+      const props: SightSliderProps = {
+        ...createProps(),
+        mandatorySights: ['test-sight-1'],
+        maxRetakes: 2,
+        images: [
+          {
+            sightId: 'test-sight-1',
+            status: ImageStatus.NOT_COMPLIANT,
+            additionalData: { retake_count: 2 },
+          },
+        ] as Image[],
+      };
+      const { unmount } = render(<SightSlider {...props} />);
+
+      expect(getButtonPropsFor('test-sight-1').status).toEqual(ImageStatus.NOT_COMPLIANT);
+      unmount();
+    });
+  });
 });

@@ -81,6 +81,14 @@ export interface PhotoCaptureHUDElementsProps
    */
   images: Image[];
   /**
+   * Sight IDs that always block completion when non-compliant, ignoring `maxRetakes`.
+   */
+  mandatorySights?: string[];
+  /**
+   * Number of retakes after which a non-mandatory, non-compliant sight is forgiven.
+   */
+  maxRetakes?: number;
+  /**
    * The vehicle type of the inspection.
    */
   vehicleType: VehicleType;
@@ -116,6 +124,8 @@ export function PhotoCaptureHUDElements(params: PhotoCaptureHUDElementsProps) {
         onAddDamage={params.onAddDamage}
         previewDimensions={params.previewDimensions}
         images={params.images}
+        mandatorySights={params.mandatorySights}
+        maxRetakes={params.maxRetakes}
         addDamage={params.addDamage}
         sightGuidelines={params.sightGuidelines}
         showSightGuidelines={params.showSightGuidelines}

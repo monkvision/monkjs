@@ -18,7 +18,7 @@ import { CameraHUDProps } from '@monkvision/camera-web';
 import { LoadingState } from '@monkvision/common';
 import { useAnalytics } from '@monkvision/analytics';
 import { usePhotoCaptureHUDStyle } from './hooks';
-import { TutorialSteps, PhotoCaptureOcrConfig } from '../hooks';
+import { TutorialSteps, PhotoCaptureOcrConfig, isSightImageForgiven } from '../hooks';
 import { PhotoCaptureHUDElements } from './PhotoCaptureHUDElements';
 import { PhotoCaptureHUDTutorial } from './PhotoCaptureHUDTutorial';
 import { CaptureMode } from '../../types';
@@ -131,6 +131,14 @@ export interface PhotoCaptureHUDProps
    */
   images: Image[];
   /**
+   * Sight IDs that always block completion when non-compliant, ignoring `maxRetakes`.
+   */
+  mandatorySights?: string[];
+  /**
+   * Number of retakes after which a non-mandatory, non-compliant sight is forgiven.
+   */
+  maxRetakes?: number;
+  /**
    * The vehicle type of the inspection.
    */
   vehicleType: VehicleType;
@@ -213,6 +221,8 @@ export function PhotoCaptureHUD({
   handle,
   cameraPreview,
   images,
+  mandatorySights,
+  maxRetakes,
   addDamage,
   sightGuidelines,
   showSightGuidelines,
@@ -258,9 +268,10 @@ export function PhotoCaptureHUD({
           image.additionalData?.frame_index === undefined &&
           [ImageStatus.NOT_COMPLIANT, ImageStatus.UPLOAD_FAILED, ImageStatus.UPLOAD_ERROR].includes(
             image.status,
-          ),
+          ) &&
+          !isSightImageForgiven(image, mandatorySights, maxRetakes),
       ).length,
-    [images],
+    [images, mandatorySights, maxRetakes],
   );
 
   const isOcrBlockingShutter = !!ocrConfig && !!matchedOcrSight && !isOcrFallbackReady;
@@ -292,6 +303,8 @@ export function PhotoCaptureHUD({
           error={loading.error ?? handle.error}
           previewDimensions={handle.previewDimensions}
           images={images}
+          mandatorySights={mandatorySights}
+          maxRetakes={maxRetakes}
           addDamage={addDamage}
           sightGuidelines={sightGuidelines}
           showSightGuidelines={showSightGuidelines}
