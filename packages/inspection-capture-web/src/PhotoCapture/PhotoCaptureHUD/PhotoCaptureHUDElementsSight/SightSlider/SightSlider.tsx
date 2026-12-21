@@ -1,15 +1,16 @@
-import { Image, ImageStatus, Sight } from '@monkvision/types';
+import { ComplianceBlockingOptions, Image, ImageStatus, Sight } from '@monkvision/types';
 import { RefObject, useEffect, useMemo, useRef } from 'react';
 import { useSightLabel } from '@monkvision/common';
 import { labels } from '@monkvision/sights';
+import { isForgivenNonCompliant } from '@monkvision/common-ui-web';
 import { SightSliderButton } from './SightSliderButton';
 import { useSightSliderStyles } from './hooks';
-import { isSightImageForgiven } from '../../../hooks';
 
 /**
  * Props of the SightSlider component.
  */
-export interface SightSliderProps {
+export interface SightSliderProps
+  extends Pick<ComplianceBlockingOptions, 'mandatorySights' | 'maxRetakes'> {
   /**
    * The list of sights provided to the PhotoCapture component.
    */
@@ -34,14 +35,6 @@ export interface SightSliderProps {
    * The current images taken by the user (ignoring retaken pictures etc.).
    */
   images: Image[];
-  /**
-   * Sight IDs that always block completion when non-compliant, ignoring `maxRetakes`.
-   */
-  mandatorySights?: string[];
-  /**
-   * Number of retakes after which a non-mandatory, non-compliant sight is forgiven.
-   */
-  maxRetakes?: number;
 }
 
 const scrollToSelectedSight = (
@@ -73,11 +66,10 @@ function useSightSliderItems(
     () =>
       sights.map((sight) => {
         const image = images.find((img) => img.sightId === sight.id);
+        const isForgiven = !!image && isForgivenNonCompliant(image, mandatorySights, maxRetakes);
         return {
           sight,
-          status: isSightImageForgiven(image, mandatorySights, maxRetakes)
-            ? ImageStatus.SUCCESS
-            : image?.status,
+          status: isForgiven ? ImageStatus.SUCCESS : image?.status,
         };
       }),
     [sights, images, mandatorySights, maxRetakes],

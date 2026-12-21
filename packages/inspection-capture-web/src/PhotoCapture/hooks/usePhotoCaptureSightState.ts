@@ -26,29 +26,8 @@ import {
 } from '@monkvision/types';
 import { sights } from '@monkvision/sights';
 import { useAnalytics } from '@monkvision/analytics';
+import { isForgivenNonCompliant } from '@monkvision/common-ui-web';
 import { PhotoCaptureErrorName } from '../errors';
-
-/**
- * Determines whether a `NOT_COMPLIANT` image should be treated as effectively compliant because it is not a
- * mandatory sight and the maximum number of retakes has already been reached for it. Mandatory sights are never
- * forgiven, regardless of their retake count.
- */
-export function isSightImageForgiven(
-  image: Pick<Image, 'status' | 'sightId' | 'additionalData'> | undefined,
-  mandatorySights?: string[],
-  maxRetakes?: number,
-): boolean {
-  if (image?.status !== ImageStatus.NOT_COMPLIANT || !image.sightId) {
-    return false;
-  }
-  if (mandatorySights?.length && mandatorySights.includes(image.sightId)) {
-    return false;
-  }
-  if (maxRetakes !== undefined) {
-    return (image.additionalData?.retake_count ?? 0) >= maxRetakes;
-  }
-  return false;
-}
 
 /**
  * Object containing state management utilities for the PhotoCapture sights.
@@ -337,7 +316,7 @@ export function usePhotoCaptureSightState({
       if (latestImage?.status !== ImageStatus.NOT_COMPLIANT) {
         return true;
       }
-      return !isSightImageForgiven(latestImage, mandatorySights, maxRetakes);
+      return !isForgivenNonCompliant(latestImage, mandatorySights, maxRetakes);
     });
     return !notCapturedSights.length && !blockingNonCompliantSights.length;
   }, [state.images, complianceOptions.enableCompliance]);

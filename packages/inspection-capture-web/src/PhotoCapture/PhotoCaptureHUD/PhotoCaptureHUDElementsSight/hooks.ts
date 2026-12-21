@@ -1,4 +1,10 @@
-import { PhotoCaptureAppConfig, Image, PixelDimensions, Sight } from '@monkvision/types';
+import {
+  PhotoCaptureAppConfig,
+  ComplianceBlockingOptions,
+  Image,
+  PixelDimensions,
+  Sight,
+} from '@monkvision/types';
 import { useResponsiveStyle } from '@monkvision/common';
 import { CSSProperties } from 'react';
 import { styles } from './PhotoCaptureHUDElementsSight.styles';
@@ -8,7 +14,8 @@ import { TutorialSteps } from '../../hooks';
  * Props of the PhotoCaptureHUDElementsSight component.
  */
 export interface PhotoCaptureHUDElementsSightProps
-  extends Pick<PhotoCaptureAppConfig, 'sightGuidelines' | 'addDamage' | 'enableSightTutorial'> {
+  extends Pick<PhotoCaptureAppConfig, 'sightGuidelines' | 'addDamage' | 'enableSightTutorial'>,
+    Pick<ComplianceBlockingOptions, 'mandatorySights' | 'maxRetakes'> {
   /**
    * When true, the sight wireframe overlay is hidden (e.g. when OCR is active for this sight).
    */
@@ -53,14 +60,6 @@ export interface PhotoCaptureHUDElementsSightProps
    * The current images taken by the user (ignoring retaken pictures etc.).
    */
   images: Image[];
-  /**
-   * Sight IDs that always block completion when non-compliant, ignoring `maxRetakes`.
-   */
-  mandatorySights?: string[];
-  /**
-   * Number of retakes after which a non-mandatory, non-compliant sight is forgiven.
-   */
-  maxRetakes?: number;
   /**
    * Boolean indicating whether the sight guidelines should be displayed.
    */

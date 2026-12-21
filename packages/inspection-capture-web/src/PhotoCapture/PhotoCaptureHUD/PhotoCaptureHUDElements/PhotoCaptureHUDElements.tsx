@@ -1,5 +1,6 @@
 import {
   PhotoCaptureAppConfig,
+  ComplianceBlockingOptions,
   Image,
   PixelDimensions,
   Sight,
@@ -15,7 +16,8 @@ import { CaptureMode } from '../../../types';
  * Props of the PhotoCaptureHUDElements component.
  */
 export interface PhotoCaptureHUDElementsProps
-  extends Pick<PhotoCaptureAppConfig, 'sightGuidelines' | 'addDamage' | 'enableSightTutorial'> {
+  extends Pick<PhotoCaptureAppConfig, 'sightGuidelines' | 'addDamage' | 'enableSightTutorial'>,
+    Pick<ComplianceBlockingOptions, 'mandatorySights' | 'maxRetakes'> {
   /**
    * The currently selected sight in the PhotoCapture component : the sight that the user needs to capture.
    */
@@ -80,14 +82,6 @@ export interface PhotoCaptureHUDElementsProps
    * The current images taken by the user (ignoring retaken pictures etc.).
    */
   images: Image[];
-  /**
-   * Sight IDs that always block completion when non-compliant, ignoring `maxRetakes`.
-   */
-  mandatorySights?: string[];
-  /**
-   * Number of retakes after which a non-mandatory, non-compliant sight is forgiven.
-   */
-  maxRetakes?: number;
   /**
    * The vehicle type of the inspection.
    */

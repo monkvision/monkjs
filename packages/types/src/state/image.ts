@@ -424,9 +424,9 @@ export interface CustomComplianceThresholds {
  */
 export interface ComplianceBlockingOptions {
   /**
-   * An array of Sight IDs that must be compliant to allow inspection completion. Only sights in
-   * this list block completion if non-compliant; others may still show as non-compliant visually
-   * but will not prevent the inspection from being launched. Takes priority over `maxRetakeCount`.
+   * An array of Sight IDs that must be compliant to allow inspection completion, regardless of
+   * `maxRetakes`. Non-compliant sights outside this list still block completion unless forgiven by
+   * `maxRetakes`.
    */
   mandatorySights?: string[];
   /**

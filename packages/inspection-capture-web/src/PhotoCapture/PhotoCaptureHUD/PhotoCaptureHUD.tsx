@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PhotoCaptureAppConfig,
+  ComplianceBlockingOptions,
   Image,
   ImageStatus,
   MonkPicture,
@@ -13,12 +14,12 @@ import {
   MileageUnit,
 } from '@monkvision/types';
 import { useTranslation } from 'react-i18next';
-import { BackdropDialog } from '@monkvision/common-ui-web';
+import { BackdropDialog, isForgivenNonCompliant } from '@monkvision/common-ui-web';
 import { CameraHUDProps } from '@monkvision/camera-web';
 import { LoadingState } from '@monkvision/common';
 import { useAnalytics } from '@monkvision/analytics';
 import { usePhotoCaptureHUDStyle } from './hooks';
-import { TutorialSteps, PhotoCaptureOcrConfig, isSightImageForgiven } from '../hooks';
+import { TutorialSteps, PhotoCaptureOcrConfig } from '../hooks';
 import { PhotoCaptureHUDElements } from './PhotoCaptureHUDElements';
 import { PhotoCaptureHUDTutorial } from './PhotoCaptureHUDTutorial';
 import { CaptureMode } from '../../types';
@@ -40,7 +41,8 @@ export interface PhotoCaptureHUDProps
       | 'enforceOrientation'
       | 'enableSightTutorial'
       | 'sightTutorial'
-    > {
+    >,
+    Pick<ComplianceBlockingOptions, 'mandatorySights' | 'maxRetakes'> {
   /**
    * The inspection ID.
    */
@@ -130,14 +132,6 @@ export interface PhotoCaptureHUDProps
    * The current images taken by the user (ignoring retaken pictures etc.).
    */
   images: Image[];
-  /**
-   * Sight IDs that always block completion when non-compliant, ignoring `maxRetakes`.
-   */
-  mandatorySights?: string[];
-  /**
-   * Number of retakes after which a non-mandatory, non-compliant sight is forgiven.
-   */
-  maxRetakes?: number;
   /**
    * The vehicle type of the inspection.
    */
@@ -269,7 +263,7 @@ export function PhotoCaptureHUD({
           [ImageStatus.NOT_COMPLIANT, ImageStatus.UPLOAD_FAILED, ImageStatus.UPLOAD_ERROR].includes(
             image.status,
           ) &&
-          !isSightImageForgiven(image, mandatorySights, maxRetakes),
+          !isForgivenNonCompliant(image, mandatorySights, maxRetakes),
       ).length,
     [images, mandatorySights, maxRetakes],
   );
