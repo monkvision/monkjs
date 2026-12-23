@@ -56,12 +56,15 @@ interface SightSliderItem {
   status?: ImageStatus;
 }
 
-function useSightSliderItems(
-  sights: Sight[],
-  images: Image[],
-  mandatorySights?: string[],
-  maxRetakes?: number,
-): SightSliderItem[] {
+function useSightSliderItems({
+  sights,
+  images,
+  mandatorySights,
+  maxRetakes,
+}: Pick<
+  SightSliderProps,
+  'sights' | 'images' | 'mandatorySights' | 'maxRetakes'
+>): SightSliderItem[] {
   return useMemo(
     () =>
       sights.map((sight) => {
@@ -91,7 +94,7 @@ export function SightSlider({
   mandatorySights,
   maxRetakes,
 }: SightSliderProps) {
-  const items = useSightSliderItems(sights, images, mandatorySights, maxRetakes);
+  const items = useSightSliderItems({ sights, images, mandatorySights, maxRetakes });
   const { label } = useSightLabel({ labels });
   const { container } = useSightSliderStyles();
   const ref = useRef<HTMLDivElement>(null);

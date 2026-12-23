@@ -12,6 +12,9 @@ file grows noticeably.
   suggesting a new hook.
 - **Name complex expressions.** A multi-condition expression inside JSX props becomes a named
   boolean. Once it depends on several sources, it moves into the hook.
+- **Group positional params once they exceed 3.** A function or hook with more than 3 positional
+  arguments takes a single params/props object instead. Flag it (Minor) when a diff grows an
+  existing function past that count, and note which call sites need updating.
 - **Extract JSX blocks into components.** A JSX chunk stored in a variable (`const dialog = (...)`)
   or rendered conditionally with its own props becomes a sub-component with a props interface.
 - **SVGs are their own component.** Never write an inline `<svg>` inside a `.tsx` return — flag it

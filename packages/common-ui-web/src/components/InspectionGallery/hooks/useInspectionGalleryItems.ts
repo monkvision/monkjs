@@ -119,8 +119,8 @@ function getBeautyShots(
 }
 
 /**
- * Determines whether a `NOT_COMPLIANT` image should be treated as effectively compliant because it is not a
- * mandatory sight, or because the maximum number of retakes has already been reached for it.
+ * Whether a `NOT_COMPLIANT` image no longer blocks because its sight is not in `mandatorySights` and its
+ * retake count has reached `maxRetakes`.
  */
 export function isForgivenNonCompliant(
   image: Image,
