@@ -219,6 +219,8 @@ export function PhotoCapture({
     customComplianceThresholds,
     customComplianceThresholdsPerSight,
   });
+  const complianceBlockingOptions = typeof enableCompliance === 'object' ? enableCompliance : {};
+  const { mandatorySights, maxRetakes } = complianceBlockingOptions;
   const resolvedOcrConfig = useMemo(
     () =>
       ocrConfig && allowOcrManualInput !== undefined
@@ -401,6 +403,8 @@ export function PhotoCapture({
     inspectionId,
     showCloseButton,
     images,
+    mandatorySights,
+    maxRetakes,
     addDamage,
     onValidateVehicleParts: addDamageHandle.handleValidateVehicleParts,
     sightGuidelines,

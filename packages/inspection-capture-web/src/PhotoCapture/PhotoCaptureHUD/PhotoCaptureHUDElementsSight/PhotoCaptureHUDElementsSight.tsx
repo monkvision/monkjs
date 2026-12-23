@@ -23,6 +23,8 @@ export function PhotoCaptureHUDElementsSight({
   sightsTaken,
   previewDimensions,
   images,
+  mandatorySights,
+  maxRetakes,
   addDamage,
   sightGuidelines,
   showSightGuidelines,
@@ -72,6 +74,8 @@ export function PhotoCaptureHUDElementsSight({
               onSelectedSight={onSelectedSight}
               onRetakeSight={onRetakeSight}
               images={images}
+              mandatorySights={mandatorySights}
+              maxRetakes={maxRetakes}
             />
           </div>
         </div>

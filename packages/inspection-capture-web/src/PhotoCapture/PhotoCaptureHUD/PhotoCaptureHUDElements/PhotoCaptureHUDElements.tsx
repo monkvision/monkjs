@@ -1,5 +1,6 @@
 import {
   PhotoCaptureAppConfig,
+  ComplianceBlockingOptions,
   Image,
   PixelDimensions,
   Sight,
@@ -15,7 +16,8 @@ import { CaptureMode } from '../../../types';
  * Props of the PhotoCaptureHUDElements component.
  */
 export interface PhotoCaptureHUDElementsProps
-  extends Pick<PhotoCaptureAppConfig, 'sightGuidelines' | 'addDamage' | 'enableSightTutorial'> {
+  extends Pick<PhotoCaptureAppConfig, 'sightGuidelines' | 'addDamage' | 'enableSightTutorial'>,
+    Pick<ComplianceBlockingOptions, 'mandatorySights' | 'maxRetakes'> {
   /**
    * The currently selected sight in the PhotoCapture component : the sight that the user needs to capture.
    */
@@ -116,6 +118,8 @@ export function PhotoCaptureHUDElements(params: PhotoCaptureHUDElementsProps) {
         onAddDamage={params.onAddDamage}
         previewDimensions={params.previewDimensions}
         images={params.images}
+        mandatorySights={params.mandatorySights}
+        maxRetakes={params.maxRetakes}
         addDamage={params.addDamage}
         sightGuidelines={params.sightGuidelines}
         showSightGuidelines={params.showSightGuidelines}

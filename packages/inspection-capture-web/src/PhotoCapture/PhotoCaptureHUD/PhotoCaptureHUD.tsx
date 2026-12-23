@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PhotoCaptureAppConfig,
+  ComplianceBlockingOptions,
   Image,
   ImageStatus,
   MonkPicture,
@@ -13,7 +14,7 @@ import {
   MileageUnit,
 } from '@monkvision/types';
 import { useTranslation } from 'react-i18next';
-import { BackdropDialog } from '@monkvision/common-ui-web';
+import { BackdropDialog, isForgivenNonCompliant } from '@monkvision/common-ui-web';
 import { CameraHUDProps } from '@monkvision/camera-web';
 import { LoadingState } from '@monkvision/common';
 import { useAnalytics } from '@monkvision/analytics';
@@ -40,7 +41,8 @@ export interface PhotoCaptureHUDProps
       | 'enforceOrientation'
       | 'enableSightTutorial'
       | 'sightTutorial'
-    > {
+    >,
+    Pick<ComplianceBlockingOptions, 'mandatorySights' | 'maxRetakes'> {
   /**
    * The inspection ID.
    */
@@ -213,6 +215,8 @@ export function PhotoCaptureHUD({
   handle,
   cameraPreview,
   images,
+  mandatorySights,
+  maxRetakes,
   addDamage,
   sightGuidelines,
   showSightGuidelines,
@@ -258,9 +262,10 @@ export function PhotoCaptureHUD({
           image.additionalData?.frame_index === undefined &&
           [ImageStatus.NOT_COMPLIANT, ImageStatus.UPLOAD_FAILED, ImageStatus.UPLOAD_ERROR].includes(
             image.status,
-          ),
+          ) &&
+          !isForgivenNonCompliant(image, mandatorySights, maxRetakes),
       ).length,
-    [images],
+    [images, mandatorySights, maxRetakes],
   );
 
   const isOcrBlockingShutter = !!ocrConfig && !!matchedOcrSight && !isOcrFallbackReady;
@@ -292,6 +297,8 @@ export function PhotoCaptureHUD({
           error={loading.error ?? handle.error}
           previewDimensions={handle.previewDimensions}
           images={images}
+          mandatorySights={mandatorySights}
+          maxRetakes={maxRetakes}
           addDamage={addDamage}
           sightGuidelines={sightGuidelines}
           showSightGuidelines={showSightGuidelines}

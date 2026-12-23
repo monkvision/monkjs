@@ -4,3 +4,4 @@ export {
   type InspectionGalleryProps,
 } from './types';
 export { InspectionGallery } from './InspectionGallery';
+export { isForgivenNonCompliant } from './hooks/useInspectionGalleryItems';

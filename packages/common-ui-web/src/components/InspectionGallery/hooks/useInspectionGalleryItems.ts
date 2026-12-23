@@ -119,8 +119,8 @@ function getBeautyShots(
 }
 
 /**
- * Determines whether a `NOT_COMPLIANT` image should be treated as effectively compliant because it is not a
- * mandatory sight, or because the maximum number of retakes has already been reached for it.
+ * Whether a `NOT_COMPLIANT` image no longer blocks because its sight is not in `mandatorySights` and its
+ * retake count has reached `maxRetakes`.
  */
 export function isForgivenNonCompliant(
   image: Image,
@@ -130,8 +130,8 @@ export function isForgivenNonCompliant(
   if (image.status !== ImageStatus.NOT_COMPLIANT || !image.sightId) {
     return false;
   }
-  if (mandatorySights?.length) {
-    return !mandatorySights.includes(image.sightId);
+  if (mandatorySights?.length && mandatorySights.includes(image.sightId)) {
+    return false;
   }
   if (maxRetakes !== undefined) {
     if ((image.additionalData?.retake_count ?? 0) >= maxRetakes) {
