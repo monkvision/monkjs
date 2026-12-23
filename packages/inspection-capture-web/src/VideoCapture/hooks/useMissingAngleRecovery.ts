@@ -63,6 +63,12 @@ export interface UseMissingAngleRecoveryParams {
    */
   complianceResult?: InspectionCompliances;
   /**
+   * Boolean indicating, in non-hybrid mode, if the compliance result screen is currently being displayed. The
+   * recovery flow (starting the tasks, or navigating to the recovery PhotoCapture screen) only runs once this is
+   * true, so it doesn't run ahead of the user confirming the end of the video capture.
+   */
+  isComplianceResultScreenActive: boolean;
+  /**
    * Callback called, in non-hybrid mode, to start the inspection tasks directly when no additional picture is
    * needed to cover the missing angles.
    */
@@ -112,6 +118,7 @@ export function useMissingAngleRecovery({
   enableHybridVideo,
   photoCaptureConfig,
   complianceResult,
+  isComplianceResultScreenActive,
   startTasks,
   onMissingSightsPhotoCaptureComplete,
   onNavigateToPhotoCapture,
@@ -144,9 +151,16 @@ export function useMissingAngleRecovery({
       return;
     }
 
-    // Only video mode : if the video isn't compliant and sights can be resolved for the missing angles, take
-    // pictures of these angles before starting the inspection tasks. Otherwise (compliant, unknown, or no sight
-    // configured for the missing angles), just start the tasks directly.
+    // Only video mode : wait for the user to confirm the end of the video capture (compliance result screen
+    // active) before routing the flow, so a result arriving earlier (e.g. while frames are still uploading)
+    // doesn't navigate away or start tasks behind the still-displayed processing screen.
+    if (!isComplianceResultScreenActive) {
+      return;
+    }
+
+    // If the video isn't compliant and sights can be resolved for the missing angles, take pictures of these
+    // angles before starting the inspection tasks. Otherwise (compliant, unknown, or no sight configured for the
+    // missing angles), just start the tasks directly.
     if (
       complianceResult.status === InspectionComplianceStatus.NON_COMPLIANT &&
       newMissingSights.length > 0
@@ -166,7 +180,7 @@ export function useMissingAngleRecovery({
       startTasks();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complianceResult]);
+  }, [complianceResult, isComplianceResultScreenActive]);
 
   return useObjectMemo({ missingSights, missingSightsPhotoCaptureConfig });
 }

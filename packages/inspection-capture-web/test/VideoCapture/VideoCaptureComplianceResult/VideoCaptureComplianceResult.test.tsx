@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon, Spinner } from '@monkvision/common-ui-web';
 import { expectPropsOnChildMock } from '@monkvision/test-utils';
 import { render } from '@testing-library/react';
+import { LoadingState } from '@monkvision/common';
 import { InspectionComplianceStatus } from '@monkvision/types';
 import {
   VideoCaptureComplianceResult,
@@ -19,8 +20,10 @@ import { getCoverageSectorLabelKey } from '../../../src/VideoCapture/hooks';
 
 function createProps(): VideoCaptureComplianceResultProps {
   return {
+    inspectionId: 'test-inspection-id',
     isChecking: false,
     result: { status: InspectionComplianceStatus.COMPLIANT },
+    startTasksLoading: { isLoading: false, error: null } as LoadingState,
     onContinue: jest.fn(),
   };
 }
@@ -141,6 +144,38 @@ describe('VideoCaptureComplianceResult component', () => {
     expectPropsOnChildMock(VideoCapturePageLayout, {
       showConfirmButton: true,
       confirmButtonProps: expect.objectContaining({ onClick: props.onContinue }),
+    });
+
+    unmount();
+  });
+
+  it('should disable the confirm button while the inspection tasks are starting', () => {
+    const props = {
+      ...createProps(),
+      startTasksLoading: { isLoading: true, error: null } as LoadingState,
+    };
+    const { unmount } = render(<VideoCaptureComplianceResult {...props} />);
+
+    expectPropsOnChildMock(VideoCapturePageLayout, {
+      confirmButtonProps: expect.objectContaining({ loading: true, disabled: true }),
+    });
+
+    unmount();
+  });
+
+  it('should display an error message instead of the result and disable the confirm button when the inspection tasks failed to start', () => {
+    const props = {
+      ...createProps(),
+      startTasksLoading: { isLoading: false, error: 'error' } as LoadingState,
+    };
+    const tMock = jest.fn((key: string) => key);
+    (useTranslation as jest.Mock).mockImplementationOnce(() => ({ t: tMock }));
+    const { unmount } = render(<VideoCaptureComplianceResult {...props} />);
+
+    expectPropsOnChildMock(Icon, { icon: 'error-outline', primaryColor: 'alert' });
+    expect(tMock).toHaveBeenCalledWith('video.processing.error');
+    expectPropsOnChildMock(VideoCapturePageLayout, {
+      confirmButtonProps: expect.objectContaining({ disabled: true }),
     });
 
     unmount();

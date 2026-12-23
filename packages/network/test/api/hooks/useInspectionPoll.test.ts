@@ -103,4 +103,27 @@ describe('useInspectionPoll hook', () => {
 
     unmount();
   });
+
+  it('should call the onError callback in addition to handleError when the inspection fetch fails', () => {
+    const initialProps = { ...createParams(), onError: jest.fn() };
+    const { unmount } = renderHook(useInspectionPoll, { initialProps });
+
+    const { onReject } = (useAsyncInterval as jest.Mock).mock.calls[0][2];
+    const err = 'test-error';
+    onReject(err);
+
+    expect(initialProps.onError).toHaveBeenCalledWith(err);
+
+    unmount();
+  });
+
+  it('should not throw when the inspection fetch fails and no onError callback is provided', () => {
+    const initialProps = createParams();
+    const { unmount } = renderHook(useInspectionPoll, { initialProps });
+
+    const { onReject } = (useAsyncInterval as jest.Mock).mock.calls[0][2];
+    expect(() => onReject('test-error')).not.toThrow();
+
+    unmount();
+  });
 });

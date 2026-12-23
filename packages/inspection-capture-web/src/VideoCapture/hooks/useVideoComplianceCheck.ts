@@ -117,12 +117,19 @@ export function useVideoComplianceCheck({
   const [result, setResult] = useState<InspectionCompliances>();
   const attemptCountRef = useRef(0);
 
+  const resolveAsUnknownIfOutOfAttempts = useCallback(() => {
+    attemptCountRef.current += 1;
+    if (attemptCountRef.current >= MAX_COMPLIANCE_POLL_ATTEMPTS) {
+      setResult({ status: InspectionComplianceStatus.UNKNOWN });
+      setIsChecking(false);
+    }
+  }, []);
+
   useInspectionPoll({
     id: inspectionId,
     apiConfig,
     delay: isChecking ? COMPLIANCE_POLLING_DELAY_MS : null,
     onSuccess: (state) => {
-      attemptCountRef.current += 1;
       const compliancesTask = state.tasks.find(
         (task) => task.inspectionId === inspectionId && task.name === TaskName.COMPLIANCES_VIDEO,
       );
@@ -130,14 +137,14 @@ export function useVideoComplianceCheck({
         const inspection = state.inspections.find((entity) => entity.id === inspectionId);
         setResult(inspection?.compliances ?? { status: InspectionComplianceStatus.UNKNOWN });
         setIsChecking(false);
-      } else if (
-        compliancesTask?.status === ProgressStatus.ERROR ||
-        attemptCountRef.current >= MAX_COMPLIANCE_POLL_ATTEMPTS
-      ) {
+      } else if (compliancesTask?.status === ProgressStatus.ERROR) {
         setResult({ status: InspectionComplianceStatus.UNKNOWN });
         setIsChecking(false);
+      } else {
+        resolveAsUnknownIfOutOfAttempts();
       }
     },
+    onError: resolveAsUnknownIfOutOfAttempts,
   });
 
   const checkCompliance = useCallback(() => {

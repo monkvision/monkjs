@@ -27,6 +27,11 @@ function getLatestOnSuccess(): (state: MonkState) => void {
   return calls[calls.length - 1][0].onSuccess;
 }
 
+function getLatestOnError(): (err: unknown) => void {
+  const { calls } = (useInspectionPoll as jest.Mock).mock;
+  return calls[calls.length - 1][0].onError;
+}
+
 describe('useVideoComplianceCheck', () => {
   afterEach(() => {
     jest.clearAllMocks();
@@ -305,6 +310,42 @@ describe('useVideoComplianceCheck', () => {
 
     expect(result.current.isChecking).toBe(false);
     expect(result.current.result).toEqual({ status: InspectionComplianceStatus.UNKNOWN });
+  });
+
+  it('should resolve to an unknown status after too many failed poll attempts', () => {
+    const props = createProps();
+    const { result } = renderHook(useVideoComplianceCheck, { initialProps: props });
+    act(() => result.current.checkCompliance());
+
+    for (let i = 0; i < 15; i += 1) {
+      act(() => getLatestOnError()('test-error'));
+    }
+
+    expect(result.current.isChecking).toBe(false);
+    expect(result.current.result).toEqual({ status: InspectionComplianceStatus.UNKNOWN });
+  });
+
+  it('should keep polling when only some attempts fail, below the cap', () => {
+    const props = createProps();
+    const { result } = renderHook(useVideoComplianceCheck, { initialProps: props });
+    act(() => result.current.checkCompliance());
+
+    act(() => getLatestOnError()('test-error'));
+    act(() => {
+      getLatestOnSuccess()({
+        tasks: [
+          {
+            inspectionId: props.inspectionId,
+            name: TaskName.COMPLIANCES_VIDEO,
+            status: ProgressStatus.IN_PROGRESS,
+          },
+        ],
+        inspections: [{ id: props.inspectionId }],
+      } as unknown as MonkState);
+    });
+
+    expect(result.current.isChecking).toBe(true);
+    expect(result.current.result).toBeUndefined();
   });
 
   it('should reset the result and attempt count when checkCompliance is called again', () => {

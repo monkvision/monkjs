@@ -27,6 +27,7 @@ function createProps(
     enableHybridVideo: false,
     photoCaptureConfig: null,
     complianceResult: undefined,
+    isComplianceResultScreenActive: true,
     startTasks: jest.fn(),
     onMissingSightsPhotoCaptureComplete: jest.fn(),
     onNavigateToPhotoCapture: jest.fn(),
@@ -103,6 +104,28 @@ describe('useMissingAngleRecovery hook', () => {
           onComplete: props.onMissingSightsPhotoCaptureComplete,
         }),
       );
+    });
+
+    it('should not navigate or start tasks while the compliance result screen is not active yet', () => {
+      const props = createProps({
+        enableHybridVideo: false,
+        isComplianceResultScreenActive: false,
+        complianceResult: {
+          status: InspectionComplianceStatus.NON_COMPLIANT,
+          issues: {
+            completeness: { coverageByAngle: [{ start: 90, end: 150, isCovered: false }] },
+          },
+        },
+      });
+      const { result, rerender } = renderHook(useMissingAngleRecovery, { initialProps: props });
+
+      expect(props.startTasks).not.toHaveBeenCalled();
+      expect(props.onNavigateToPhotoCapture).not.toHaveBeenCalled();
+      expect(result.current.missingSightsPhotoCaptureConfig).toBeNull();
+
+      rerender({ ...props, isComplianceResultScreenActive: true });
+
+      expect(props.onNavigateToPhotoCapture).toHaveBeenCalled();
     });
   });
 

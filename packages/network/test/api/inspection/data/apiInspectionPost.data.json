@@ -65,6 +65,7 @@
   "additional_data": {
     "damage_detection_version": "v2",
     "use_dynamic_crops": true,
+    "is_video_capture": true,
     "test": "uno",
     "test2": "dos"
   }

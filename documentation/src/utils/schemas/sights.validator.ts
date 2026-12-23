@@ -39,9 +39,9 @@ export function getInvalidSightIdsMessage(
     return undefined;
   }
   const sightIds = Array.isArray(value) ? value : Object.keys(value);
-  const invalidIds = sightIds.filter((sightId) => !isValidSightId(sightId)).join(', ');
+  const invalidIds = sightIds.filter((sightId) => !isValidSightId(sightId));
   const plural = invalidIds.length > 1 ? 's' : '';
-  return `Invalid sight ID${plural} : ${invalidIds}`;
+  return `Invalid sight ID${plural} : ${invalidIds.join(', ')}`;
 }
 
 /**
