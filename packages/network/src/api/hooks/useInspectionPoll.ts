@@ -26,6 +26,11 @@ export interface UseInspectionPollParams {
    */
   onSuccess?: (state: MonkState) => void;
   /**
+   * Callback called when the fetch inspection fails, in addition to the error being reported to the monitoring
+   * adapter.
+   */
+  onError?: (err: unknown) => void;
+  /**
    * Additional options used to configure the compliance locally.
    */
   compliance?: ComplianceOptions;
@@ -40,6 +45,7 @@ export function useInspectionPoll({
   delay,
   apiConfig,
   onSuccess,
+  onError,
   compliance,
 }: UseInspectionPollParams): void {
   const { getInspection } = useMonkApi(apiConfig);
@@ -47,6 +53,9 @@ export function useInspectionPoll({
 
   useAsyncInterval(() => getInspection({ id, compliance }), delay, {
     onResolve: (res) => onSuccess?.(res.entities),
-    onReject: handleError,
+    onReject: (err) => {
+      handleError(err);
+      onError?.(err);
+    },
   });
 }

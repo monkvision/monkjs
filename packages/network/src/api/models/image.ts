@@ -106,7 +106,7 @@ export interface ApiCompliance {
 export type ApiImagePostTask =
   | Extract<
       ApiBusinessTaskName,
-      'damage_detection' | 'wheel_analysis' | 'dashboard_ocr' | 'compliances'
+      'damage_detection' | 'wheel_analysis' | 'dashboard_ocr' | 'compliances' | 'compliances_video'
     >
   | ApiImageCompliancesTaskPost
   | ApiHinlTaskPost

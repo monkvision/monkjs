@@ -23,6 +23,9 @@
       "output_format": "veb",
       "config": "config",
       "methodology": "flat_rate"
+    },
+    "compliances_video": {
+      "status": "NOT_STARTED"
     }
   },
   "vehicle": {

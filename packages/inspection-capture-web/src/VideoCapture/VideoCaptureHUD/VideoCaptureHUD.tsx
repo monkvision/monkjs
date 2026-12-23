@@ -78,6 +78,12 @@ export interface VideoCaptureHUDProps
    */
   onComplete?: () => void;
   /**
+   * Callback called once the video is ready for the compliance check : as soon as the recording stops in hybrid
+   * mode (where there is no upload progress screen), or once all the frames have finished uploading on the
+   * processing screen otherwise.
+   */
+  onVideoCaptured?: () => void;
+  /**
    * Callback called when the user clicks on the close video button.
    */
   onCloseVideo?: () => void;
@@ -146,6 +152,7 @@ export function VideoCaptureHUD({
   inspectionLoading,
   enableHybridVideo,
   onComplete,
+  onVideoCaptured,
   onCloseVideo,
   showCloseVideoButton,
 }: VideoCaptureHUDProps) {
@@ -218,10 +225,21 @@ export function VideoCaptureHUD({
     } else {
       flushBestFrame();
     }
+    if (enableHybridVideo) {
+      // In hybrid mode, there is no processing screen to wait for the frames to be uploaded on, so the compliance
+      // check is started directly when the recording stops.
+      onVideoCaptured?.();
+    }
     setScreen(
       enableHybridVideo ? VideoCaptureHUDScreen.COMPLETE : VideoCaptureHUDScreen.PROCESSING,
     );
-  }, [isAdaptiveUploadRate, finishSegmentTracking, flushBestFrame, enableHybridVideo]);
+  }, [
+    isAdaptiveUploadRate,
+    finishSegmentTracking,
+    flushBestFrame,
+    enableHybridVideo,
+    onVideoCaptured,
+  ]);
 
   const {
     isRecordingPaused,
@@ -319,6 +337,7 @@ export function VideoCaptureHUD({
             totalUploadingFrames={totalUploadingFrames}
             loading={startTasksLoading}
             onComplete={onComplete}
+            onUploadComplete={onVideoCaptured}
           />
         )}
         {screen === VideoCaptureHUDScreen.COMPLETE && (

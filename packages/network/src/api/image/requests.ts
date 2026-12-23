@@ -519,7 +519,7 @@ function createVideoFrameData(
       strategy: 'upload_multipart_form_keys',
       file_key: MULTIPART_KEY_IMAGE,
     },
-    tasks: [TaskName.DAMAGE_DETECTION],
+    tasks: [TaskName.COMPLIANCES_VIDEO, TaskName.DAMAGE_DETECTION],
     additional_data: additionalData,
   };
 

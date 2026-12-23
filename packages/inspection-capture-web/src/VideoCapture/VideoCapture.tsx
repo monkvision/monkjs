@@ -4,22 +4,32 @@ import {
   useLoadingState,
   usePreventExit,
 } from '@monkvision/common';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+
 import { Camera, CameraHUDProps } from '@monkvision/camera-web';
-import { MonkApiConfig } from '@monkvision/network';
+import { MonkApiConfig, useMonkApi } from '@monkvision/network';
 import {
   TaskName,
+  VehicleType,
   VideoUploadStrategy,
   type BaseVideoCaptureConfig,
   type VideoCaptureHybridConfig,
 } from '@monkvision/types';
 import { useMonitoring } from '@monkvision/monitoring';
 import { InspectionGallery } from '@monkvision/common-ui-web';
+import { DEFAULT_MISSING_ANGLE_SIGHTS } from './constants';
 import { styles } from './VideoCapture.styles';
 import { VideoCapturePermissions } from './VideoCapturePermissions';
 import { VideoCaptureHUD, VideoCaptureHUDProps } from './VideoCaptureHUD';
 import { useStartTasksOnComplete } from '../hooks';
-import { useFastMovementsDetection, useGetInspection, useHybridVideoState } from './hooks';
+import {
+  useFastMovementsDetection,
+  useGetInspection,
+  useHybridVideoState,
+  useMissingAngleRecovery,
+  useVideoComplianceCheck,
+} from './hooks';
+import { VideoCaptureComplianceResult } from './VideoCaptureComplianceResult';
 import { VideoCaptureTutorial } from './VideoCaptureTutorial';
 import { PhotoCapture, PhotoCaptureProps } from '../PhotoCapture/PhotoCapture';
 import { VideoCaptureScreen } from './types';
@@ -92,11 +102,12 @@ export function VideoCapture(props: VideoCaptureProps) {
     lang,
     onCloseVideo,
     showCloseVideoButton,
+    missingAngleSights = DEFAULT_MISSING_ANGLE_SIGHTS,
+    defaultVehicleType = VehicleType.SEDAN,
   } = props;
   useI18nSync(lang);
   const [screen, setScreen] = useState(VideoCaptureScreen.PERMISSIONS);
   const [isRecording, setIsRecording] = useState(false);
-  const { handleError } = useMonitoring();
   const {
     onDeviceOrientationEvent,
     onSelectedFrameScore,
@@ -114,7 +125,21 @@ export function VideoCapture(props: VideoCaptureProps) {
   });
   const { alpha, requestCompassPermission } = useDeviceOrientation({ onDeviceOrientationEvent });
   const { allowRedirect } = usePreventExit(true);
-  const { enableHybridVideo, photoCaptureConfig } = useHybridVideoState({ props, allowRedirect });
+  const { handleError } = useMonitoring();
+  const { startInspectionTasks } = useMonkApi(apiConfig);
+  const {
+    checkCompliance,
+    isChecking: isCheckingCompliance,
+    result: complianceResult,
+  } = useVideoComplianceCheck({ inspectionId, apiConfig });
+  const handlePhotoCaptureCompleted = useCallback(() => {
+    setScreen(VideoCaptureScreen.COMPLIANCE_RESULT);
+  }, []);
+  const { enableHybridVideo, photoCaptureConfig } = useHybridVideoState({
+    props,
+    allowRedirect,
+    onPhotoCaptureComplete: handlePhotoCaptureCompleted,
+  });
   const inspectionLoading = useLoadingState();
   const { isInspectionCompleted, shouldSkipVideo } = useGetInspection({
     inspectionId,
@@ -138,23 +163,41 @@ export function VideoCapture(props: VideoCaptureProps) {
     loading: startTasksLoading,
   });
 
+  const { missingSights, missingSightsPhotoCaptureConfig } = useMissingAngleRecovery({
+    inspectionId,
+    apiConfig,
+    lang,
+    additionalTasks,
+    startTasksOnComplete,
+    enforceOrientation,
+    defaultVehicleType,
+    missingAngleSights,
+    enableHybridVideo,
+    photoCaptureConfig,
+    complianceResult,
+    isComplianceResultScreenActive: screen === VideoCaptureScreen.COMPLIANCE_RESULT,
+    startTasks,
+    onMissingSightsPhotoCaptureComplete: () => setScreen(VideoCaptureScreen.COMPLIANCE_RESULT),
+    onNavigateToPhotoCapture: () => setScreen(VideoCaptureScreen.PHOTO_CAPTURE),
+  });
+
   const handleInspectionCompleted = () => {
-    startTasks()
-      .then(() => {
-        allowRedirect();
-        onComplete?.();
-      })
-      .catch((err) => {
-        startTasksLoading.onError(err);
-        handleError(err);
-      });
+    allowRedirect();
+    setScreen(VideoCaptureScreen.COMPLIANCE_RESULT);
+    checkCompliance();
   };
+
+  const handleVideoRecorded = useCallback(() => {
+    startInspectionTasks({ inspectionId, names: [TaskName.COMPLIANCES_VIDEO] }).catch(handleError);
+    checkCompliance();
+  }, [startInspectionTasks, inspectionId, checkCompliance, handleError]);
 
   const handleVideoCaptureCompleted = () => {
     if (enableHybridVideo) {
       setScreen(VideoCaptureScreen.PHOTO_CAPTURE);
     } else {
-      handleInspectionCompleted();
+      allowRedirect();
+      setScreen(VideoCaptureScreen.COMPLIANCE_RESULT);
     }
   };
 
@@ -188,6 +231,7 @@ export function VideoCapture(props: VideoCaptureProps) {
     inspectionLoading,
     enableHybridVideo,
     onComplete: handleVideoCaptureCompleted,
+    onVideoCaptured: handleVideoRecorded,
     onCloseVideo,
     showCloseVideoButton,
   };
@@ -227,7 +271,20 @@ export function VideoCapture(props: VideoCaptureProps) {
       {screen === VideoCaptureScreen.PHOTO_CAPTURE && photoCaptureConfig && (
         <PhotoCapture
           {...photoCaptureConfig}
+          sights={[...photoCaptureConfig.sights, ...missingSights]}
           enableBeautyShotExtraction={enableBeautyShotExtraction}
+        />
+      )}
+      {screen === VideoCaptureScreen.PHOTO_CAPTURE &&
+        !photoCaptureConfig &&
+        missingSightsPhotoCaptureConfig && <PhotoCapture {...missingSightsPhotoCaptureConfig} />}
+      {screen === VideoCaptureScreen.COMPLIANCE_RESULT && (
+        <VideoCaptureComplianceResult
+          inspectionId={inspectionId}
+          isChecking={isCheckingCompliance}
+          result={complianceResult}
+          startTasksLoading={startTasksLoading}
+          onContinue={onComplete}
         />
       )}
     </div>

@@ -129,6 +129,23 @@
       "title": "Nagranie pojazdu zakończone",
       "text": "Następnie zrób kilka zdjęć, aby uchwycić szczegóły i zakończyć inspekcję.",
       "button": "Rozpocznij robienie zdjęć"
+    },
+    "compliance": {
+      "checking": "Sprawdzanie pokrycia pojazdu…",
+      "result": {
+        "compliant": "Nagranie obejmuje cały pojazd.",
+        "nonCompliant": "Niektóre obszary pojazdu nie zostały objęte nagraniem: {{sectors}}",
+        "unknown": "Nie udało się na czas zweryfikować pełnego pokrycia.",
+        "continue": "Kontynuuj"
+      },
+      "sectors": {
+        "front": "Przód",
+        "frontRight": "Przód prawy",
+        "rearRight": "Tył prawy",
+        "rear": "Tył",
+        "rearLeft": "Tył lewy",
+        "frontLeft": "Przód lewy"
+      }
     }
   },
   "orientationEnforcer": {
