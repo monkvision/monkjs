@@ -216,8 +216,10 @@ export interface CreateInspectionOptions {
   enablePricingV1?: boolean;
   /**
    * Boolean indicating if the inspection to create will be used with the VideoCapture workflow or not. When set to
-   * true, a `compliances_video` task is added to the inspection at creation, used to check the coverage of the video
-   * frames uploaded to the inspection (see the `compliances` field on the `Inspection` entity for video mode results).
+   * true, a `compliances_video` task is added to the inspection at creation (used to check the coverage of the video
+   * frames uploaded to the inspection, see the `compliances` field on the `Inspection` entity for video mode
+   * results), and the `is_video_capture` flag is also set in the inspection's `additional_data` for backwards
+   * compatibility.
    *
    * @default false
    */

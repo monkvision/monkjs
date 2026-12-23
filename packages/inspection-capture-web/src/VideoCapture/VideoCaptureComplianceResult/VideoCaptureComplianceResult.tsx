@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Icon, IconName, Spinner } from '@monkvision/common-ui-web';
+import { LoadingState } from '@monkvision/common';
 import { ColorProp, InspectionCompliances, InspectionComplianceStatus } from '@monkvision/types';
 import { getCoverageSectorLabelKey } from '../hooks';
 import { VideoCapturePageLayout } from '../VideoCapturePageLayout';
@@ -32,6 +33,11 @@ function getStatusMessageKey(status?: InspectionComplianceStatus): string {
  */
 export interface VideoCaptureComplianceResultProps {
   /**
+   * The ID of the inspection being captured, displayed alongside the error message if the inspection tasks fail
+   * to start.
+   */
+  inspectionId: string;
+  /**
    * Boolean indicating if the compliance result is currently being fetched.
    */
   isChecking: boolean;
@@ -39,6 +45,10 @@ export interface VideoCaptureComplianceResultProps {
    * The compliance result to display, once available.
    */
   result?: InspectionCompliances;
+  /**
+   * Loading state of the inspection tasks started once the compliance result is resolved.
+   */
+  startTasksLoading: LoadingState;
   /**
    * Callback called when the user clicks the continue button.
    */
@@ -51,8 +61,10 @@ export interface VideoCaptureComplianceResultProps {
  * is compliant and lists any uncovered vehicle sectors when it is not.
  */
 export function VideoCaptureComplianceResult({
+  inspectionId,
   isChecking,
   result,
+  startTasksLoading,
   onContinue,
 }: VideoCaptureComplianceResultProps) {
   const { t } = useTranslation();
@@ -84,6 +96,7 @@ export function VideoCaptureComplianceResult({
     result.status === InspectionComplianceStatus.NON_COMPLIANT
       ? t('video.compliance.result.nonCompliant', { sectors: missingLabels.join(', ') })
       : t(getStatusMessageKey(result.status));
+  const hasTaskError = !!startTasksLoading.error;
 
   return (
     <VideoCapturePageLayout
@@ -94,11 +107,24 @@ export function VideoCaptureComplianceResult({
       confirmButtonProps={{
         children: t('video.compliance.result.continue'),
         onClick: onContinue,
+        loading: startTasksLoading.isLoading,
+        disabled: startTasksLoading.isLoading || hasTaskError,
       }}
     >
       <div style={styles['content']}>
-        <Icon icon={icon} primaryColor={color} size={80} />
-        <p style={styles['message']}>{message}</p>
+        {hasTaskError ? (
+          <>
+            <Icon icon='error-outline' primaryColor='alert' size={80} />
+            <p style={styles['message']}>
+              {t('video.processing.error')} {inspectionId}
+            </p>
+          </>
+        ) : (
+          <>
+            <Icon icon={icon} primaryColor={color} size={80} />
+            <p style={styles['message']}>{message}</p>
+          </>
+        )}
       </div>
     </VideoCapturePageLayout>
   );

@@ -15,6 +15,7 @@ import {
   type BaseVideoCaptureConfig,
   type VideoCaptureHybridConfig,
 } from '@monkvision/types';
+import { useMonitoring } from '@monkvision/monitoring';
 import { InspectionGallery } from '@monkvision/common-ui-web';
 import { DEFAULT_MISSING_ANGLE_SIGHTS } from './constants';
 import { styles } from './VideoCapture.styles';
@@ -124,6 +125,7 @@ export function VideoCapture(props: VideoCaptureProps) {
   });
   const { alpha, requestCompassPermission } = useDeviceOrientation({ onDeviceOrientationEvent });
   const { allowRedirect } = usePreventExit(true);
+  const { handleError } = useMonitoring();
   const { startInspectionTasks } = useMonkApi(apiConfig);
   const {
     checkCompliance,
@@ -173,6 +175,7 @@ export function VideoCapture(props: VideoCaptureProps) {
     enableHybridVideo,
     photoCaptureConfig,
     complianceResult,
+    isComplianceResultScreenActive: screen === VideoCaptureScreen.COMPLIANCE_RESULT,
     startTasks,
     onMissingSightsPhotoCaptureComplete: () => setScreen(VideoCaptureScreen.COMPLIANCE_RESULT),
     onNavigateToPhotoCapture: () => setScreen(VideoCaptureScreen.PHOTO_CAPTURE),
@@ -185,9 +188,9 @@ export function VideoCapture(props: VideoCaptureProps) {
   };
 
   const handleVideoRecorded = useCallback(() => {
-    startInspectionTasks({ inspectionId, names: [TaskName.COMPLIANCES_VIDEO] });
+    startInspectionTasks({ inspectionId, names: [TaskName.COMPLIANCES_VIDEO] }).catch(handleError);
     checkCompliance();
-  }, [startInspectionTasks, inspectionId, checkCompliance]);
+  }, [startInspectionTasks, inspectionId, checkCompliance, handleError]);
 
   const handleVideoCaptureCompleted = () => {
     if (enableHybridVideo) {
@@ -277,8 +280,10 @@ export function VideoCapture(props: VideoCaptureProps) {
         missingSightsPhotoCaptureConfig && <PhotoCapture {...missingSightsPhotoCaptureConfig} />}
       {screen === VideoCaptureScreen.COMPLIANCE_RESULT && (
         <VideoCaptureComplianceResult
+          inspectionId={inspectionId}
           isChecking={isCheckingCompliance}
           result={complianceResult}
+          startTasksLoading={startTasksLoading}
           onContinue={onComplete}
         />
       )}
