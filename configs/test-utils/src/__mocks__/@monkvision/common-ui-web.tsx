@@ -1,8 +1,9 @@
-const { iconNames } = jest.requireActual('@monkvision/common-ui-web');
+const { iconNames, isForgivenNonCompliant } = jest.requireActual('@monkvision/common-ui-web');
 
 export = {
   /* Actual exports */
   iconNames,
+  isForgivenNonCompliant,
 
   /* Mocks */
   AuthGuard: jest.fn(() => <></>),

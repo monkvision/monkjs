@@ -233,6 +233,60 @@ describe('PhotoCaptureHUD component', () => {
     unmount();
   });
 
+  describe('forgiven non-compliant sights in the retake count', () => {
+    it('should not count a non-mandatory NOT_COMPLIANT sight once retake_count >= maxRetakes', () => {
+      const props = createProps();
+      props.maxRetakes = 2;
+      props.images = [
+        {
+          sightId: 'test-sight-1',
+          status: ImageStatus.NOT_COMPLIANT,
+          additionalData: { retake_count: 2 },
+        },
+      ] as Image[];
+      const { unmount } = render(<PhotoCaptureHUD {...props} />);
+
+      expectPropsOnChildMock(HUDButtons, { showGalleryBadge: false, retakeCount: 0 });
+
+      unmount();
+    });
+
+    it('should still count a non-mandatory NOT_COMPLIANT sight when retake_count < maxRetakes', () => {
+      const props = createProps();
+      props.maxRetakes = 2;
+      props.images = [
+        {
+          sightId: 'test-sight-1',
+          status: ImageStatus.NOT_COMPLIANT,
+          additionalData: { retake_count: 1 },
+        },
+      ] as Image[];
+      const { unmount } = render(<PhotoCaptureHUD {...props} />);
+
+      expectPropsOnChildMock(HUDButtons, { showGalleryBadge: true, retakeCount: 1 });
+
+      unmount();
+    });
+
+    it('should still count a mandatory NOT_COMPLIANT sight even past the retake limit', () => {
+      const props = createProps();
+      props.mandatorySights = ['test-sight-1'];
+      props.maxRetakes = 2;
+      props.images = [
+        {
+          sightId: 'test-sight-1',
+          status: ImageStatus.NOT_COMPLIANT,
+          additionalData: { retake_count: 2 },
+        },
+      ] as Image[];
+      const { unmount } = render(<PhotoCaptureHUD {...props} />);
+
+      expectPropsOnChildMock(HUDButtons, { showGalleryBadge: true, retakeCount: 1 });
+
+      unmount();
+    });
+  });
+
   it('should pass the enforceOrientation prop to the OrientationEnforcer', () => {
     const props = createProps();
     const { unmount } = render(<PhotoCaptureHUD {...props} />);

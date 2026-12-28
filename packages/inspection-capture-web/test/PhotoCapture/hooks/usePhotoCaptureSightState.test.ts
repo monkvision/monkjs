@@ -534,7 +534,7 @@ describe('usePhotoCaptureSightState hook', () => {
     });
 
     describe('with mandatorySights', () => {
-      it('should be true when only non-mandatory sights are NOT_COMPLIANT', () => {
+      it('should be false when a non-mandatory sight is NOT_COMPLIANT and no maxRetakes is set', () => {
         const mandatorySightId = sights['test-sight-1'].id;
         const initialProps: PhotoCaptureSightsParams = {
           ...createParams(),
@@ -551,7 +551,7 @@ describe('usePhotoCaptureSightState hook', () => {
           dispatch: jest.fn(),
         }));
         rerender(initialProps);
-        expect(result.current.isInspectionCompliant).toBe(true);
+        expect(result.current.isInspectionCompliant).toBe(false);
         unmount();
       });
 
@@ -646,7 +646,7 @@ describe('usePhotoCaptureSightState hook', () => {
         unmount();
       });
 
-      it('should be true when only non-mandatory sights are NOT_COMPLIANT (forgiven immediately)', () => {
+      it('should be false when a non-mandatory sight is NOT_COMPLIANT and retake_count < maxRetakes', () => {
         const mandatorySightId = sights['test-sight-1'].id;
         const initialProps: PhotoCaptureSightsParams = {
           ...createParams(),
@@ -662,6 +662,30 @@ describe('usePhotoCaptureSightState hook', () => {
           state: buildStateWithImages(initialProps.inspectionId, initialProps.captureSights, {
             nonCompliantIndex: 1, // test-sight-2 is NOT_COMPLIANT (non-mandatory)
             retakeCount: 0,
+          }),
+          dispatch: jest.fn(),
+        }));
+        rerender(initialProps);
+        expect(result.current.isInspectionCompliant).toBe(false);
+        unmount();
+      });
+
+      it('should be true when a non-mandatory sight is NOT_COMPLIANT and retake_count >= maxRetakes', () => {
+        const mandatorySightId = sights['test-sight-1'].id;
+        const initialProps: PhotoCaptureSightsParams = {
+          ...createParams(),
+          complianceOptions: {
+            enableCompliance: { mandatorySights: [mandatorySightId], maxRetakes: 2 },
+          },
+        };
+        const { result, rerender, unmount } = renderHook(usePhotoCaptureSightState, {
+          initialProps,
+        });
+        takeAllSights(result);
+        (useMonkState as jest.Mock).mockImplementation(() => ({
+          state: buildStateWithImages(initialProps.inspectionId, initialProps.captureSights, {
+            nonCompliantIndex: 1, // test-sight-2 is NOT_COMPLIANT (non-mandatory)
+            retakeCount: 2,
           }),
           dispatch: jest.fn(),
         }));

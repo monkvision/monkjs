@@ -26,6 +26,7 @@ import {
 } from '@monkvision/types';
 import { sights } from '@monkvision/sights';
 import { useAnalytics } from '@monkvision/analytics';
+import { isForgivenNonCompliant } from '@monkvision/common-ui-web';
 import { PhotoCaptureErrorName } from '../errors';
 
 /**
@@ -315,15 +316,7 @@ export function usePhotoCaptureSightState({
       if (latestImage?.status !== ImageStatus.NOT_COMPLIANT) {
         return true;
       }
-      if (mandatorySights?.length) {
-        return mandatorySights.includes(sight.id);
-      }
-      if (maxRetakes !== undefined) {
-        if ((latestImage?.additionalData?.retake_count ?? 0) >= maxRetakes) {
-          return false;
-        }
-      }
-      return true;
+      return !isForgivenNonCompliant(latestImage, mandatorySights, maxRetakes);
     });
     return !notCapturedSights.length && !blockingNonCompliantSights.length;
   }, [state.images, complianceOptions.enableCompliance]);
