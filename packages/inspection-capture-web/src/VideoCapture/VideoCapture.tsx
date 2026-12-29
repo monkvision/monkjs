@@ -181,7 +181,9 @@ export function VideoCapture(props: VideoCaptureProps) {
     onNavigateToPhotoCapture: () => setScreen(VideoCaptureScreen.PHOTO_CAPTURE),
   });
 
-  const handleInspectionCompleted = () => {
+  // Re-runs the compliance check when the user validates the Gallery of an already-completed inspection, so that
+  // any outstanding missing-angle recovery (e.g. if a prior attempt was interrupted) is routed again.
+  const handleGalleryValidated = () => {
     allowRedirect();
     setScreen(VideoCaptureScreen.COMPLIANCE_RESULT);
     checkCompliance();
@@ -260,7 +262,7 @@ export function VideoCapture(props: VideoCaptureProps) {
           showBackButton={!isInspectionCompleted}
           enableBeautyShotExtraction={enableBeautyShotExtraction}
           onBack={() => setScreen(VideoCaptureScreen.PHOTO_CAPTURE)}
-          onValidate={handleInspectionCompleted}
+          onValidate={handleGalleryValidated}
           addDamage={photoCaptureConfig?.addDamage}
           isInspectionCompleted={isInspectionCompleted}
         />

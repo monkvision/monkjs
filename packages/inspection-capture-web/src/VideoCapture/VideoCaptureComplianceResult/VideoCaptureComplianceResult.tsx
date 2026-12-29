@@ -1,32 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Icon, IconName, Spinner } from '@monkvision/common-ui-web';
+import { Icon, Spinner } from '@monkvision/common-ui-web';
 import { LoadingState } from '@monkvision/common';
-import { ColorProp, InspectionCompliances, InspectionComplianceStatus } from '@monkvision/types';
-import { getCoverageSectorLabelKey } from '../hooks';
+import { InspectionCompliances } from '@monkvision/types';
 import { VideoCapturePageLayout } from '../VideoCapturePageLayout';
+import { useVideoCaptureComplianceResultView } from './hooks';
 import { styles } from './VideoCaptureComplianceResult.styles';
-
-function getStatusIcon(status?: InspectionComplianceStatus): { icon: IconName; color: ColorProp } {
-  switch (status) {
-    case InspectionComplianceStatus.COMPLIANT:
-      return { icon: 'check-circle', color: 'success' };
-    case InspectionComplianceStatus.NON_COMPLIANT:
-      return { icon: 'error-outline', color: 'alert' };
-    default:
-      return { icon: 'warning-outline', color: 'caution' };
-  }
-}
-
-function getStatusMessageKey(status?: InspectionComplianceStatus): string {
-  switch (status) {
-    case InspectionComplianceStatus.COMPLIANT:
-      return 'video.compliance.result.compliant';
-    case InspectionComplianceStatus.NON_COMPLIANT:
-      return 'video.compliance.result.nonCompliant';
-    default:
-      return 'video.compliance.result.unknown';
-  }
-}
 
 /**
  * Props accepted by the VideoCaptureComplianceResult component.
@@ -68,6 +46,10 @@ export function VideoCaptureComplianceResult({
   onContinue,
 }: VideoCaptureComplianceResultProps) {
   const { t } = useTranslation();
+  const { icon, color, message, hasTaskError } = useVideoCaptureComplianceResultView({
+    result,
+    startTasksLoading,
+  });
 
   if (isChecking || !result) {
     return (
@@ -84,19 +66,6 @@ export function VideoCaptureComplianceResult({
       </VideoCapturePageLayout>
     );
   }
-
-  const { icon, color } = getStatusIcon(result.status);
-  const missingLabels =
-    result.issues?.completeness?.coverageByAngle
-      .filter((sector) => !sector.isCovered)
-      .map((sector) => getCoverageSectorLabelKey(sector))
-      .filter((labelKey): labelKey is string => !!labelKey)
-      .map((labelKey) => t(labelKey)) ?? [];
-  const message =
-    result.status === InspectionComplianceStatus.NON_COMPLIANT
-      ? t('video.compliance.result.nonCompliant', { sectors: missingLabels.join(', ') })
-      : t(getStatusMessageKey(result.status));
-  const hasTaskError = !!startTasksLoading.error;
 
   return (
     <VideoCapturePageLayout

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sights as sightsCatalog } from '@monkvision/sights';
 import { useObjectMemo } from '@monkvision/common';
 import { MonkApiConfig } from '@monkvision/network';
@@ -12,7 +12,7 @@ import {
   VehicleType,
 } from '@monkvision/types';
 import { PhotoCaptureProps } from '../../PhotoCapture/PhotoCapture';
-import { getMissingSightIds } from './useVideoComplianceCheck';
+import { getMissingSightIds } from '../utils';
 
 /**
  * Params accepted by the useMissingAngleRecovery hook.
@@ -126,6 +126,7 @@ export function useMissingAngleRecovery({
   const [missingSights, setMissingSights] = useState<Sight[]>([]);
   const [missingSightsPhotoCaptureConfig, setMissingSightsPhotoCaptureConfig] =
     useState<PhotoCaptureProps | null>(null);
+  const handledResultRef = useRef<InspectionCompliances | undefined>(undefined);
 
   useEffect(() => {
     if (!complianceResult) {
@@ -157,6 +158,13 @@ export function useMissingAngleRecovery({
     if (!isComplianceResultScreenActive) {
       return;
     }
+
+    // This result was already routed once (e.g. the user went through the recovery PhotoCapture screen and
+    // returned here) : don't route it again, or the user would be sent back to the recovery screen in a loop.
+    if (handledResultRef.current === complianceResult) {
+      return;
+    }
+    handledResultRef.current = complianceResult;
 
     // If the video isn't compliant and sights can be resolved for the missing angles, take pictures of these
     // angles before starting the inspection tasks. Otherwise (compliant, unknown, or no sight configured for the

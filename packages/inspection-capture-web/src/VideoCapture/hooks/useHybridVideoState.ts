@@ -14,7 +14,13 @@ function isHybridVideoProps(props: VideoCaptureProps): props is HybridVideoProps
  */
 export interface UseHybridVideoStateParams
   extends Pick<PreventExitListenerResult, 'allowRedirect'> {
+  /**
+   * The props of the parent VideoCapture component.
+   */
   props: VideoCaptureProps;
+  /**
+   * Callback called, in hybrid mode, once the PhotoCapture screen is complete.
+   */
   onPhotoCaptureComplete?: () => void;
 }
 

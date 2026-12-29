@@ -591,6 +591,35 @@ describe('VideoCapture component', () => {
       unmount();
     });
 
+    it('should re-check compliance and show the compliance result screen when the gallery is validated', () => {
+      const checkCompliance = jest.fn();
+      (useVideoComplianceCheck as jest.Mock).mockReturnValue({
+        checkCompliance,
+        isChecking: false,
+        result: undefined,
+      });
+      const props = createProps();
+      (useGetInspection as jest.Mock).mockReturnValue({
+        isInspectionCompleted: true,
+        shouldSkipVideo: false,
+      });
+      const { unmount } = render(<VideoCapture {...props} />);
+
+      const { onSuccess } = (VideoCapturePermissions as jest.Mock).mock.calls[0][0];
+      act(() => {
+        onSuccess();
+      });
+      const { onValidate } = (InspectionGallery as jest.Mock).mock.calls[0][0];
+      act(() => {
+        onValidate();
+      });
+
+      expect(checkCompliance).toHaveBeenCalled();
+      expect(screen.getByTestId('compliance-result')).toBeDefined();
+
+      unmount();
+    });
+
     it('should not show gallery when the inspection is not completed', () => {
       const props = createProps();
       (useGetInspection as jest.Mock).mockReturnValue({

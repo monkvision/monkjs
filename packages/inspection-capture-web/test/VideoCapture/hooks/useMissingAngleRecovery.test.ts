@@ -106,6 +106,48 @@ describe('useMissingAngleRecovery hook', () => {
       );
     });
 
+    it('should not route the same compliance result again when the result screen is re-activated after recovery completes', () => {
+      const complianceResult = {
+        status: InspectionComplianceStatus.NON_COMPLIANT,
+        issues: {
+          completeness: { coverageByAngle: [{ start: 90, end: 150, isCovered: false }] },
+        },
+      };
+      const props = createProps({ enableHybridVideo: false, complianceResult });
+      const { rerender } = renderHook(useMissingAngleRecovery, { initialProps: props });
+
+      expect(props.onNavigateToPhotoCapture).toHaveBeenCalledTimes(1);
+
+      // The recovery PhotoCapture screen completes and returns to the (still non-compliant) result screen.
+      rerender({ ...props, isComplianceResultScreenActive: false });
+      rerender({ ...props, isComplianceResultScreenActive: true });
+
+      expect(props.onNavigateToPhotoCapture).toHaveBeenCalledTimes(1);
+      expect(props.startTasks).not.toHaveBeenCalled();
+    });
+
+    it('should route a new compliance result even if a previous one was already handled', () => {
+      const props = createProps({
+        enableHybridVideo: false,
+        complianceResult: {
+          status: InspectionComplianceStatus.NON_COMPLIANT,
+          issues: {
+            completeness: { coverageByAngle: [{ start: 90, end: 150, isCovered: false }] },
+          },
+        },
+      });
+      const { rerender } = renderHook(useMissingAngleRecovery, { initialProps: props });
+
+      expect(props.onNavigateToPhotoCapture).toHaveBeenCalledTimes(1);
+
+      rerender({
+        ...props,
+        complianceResult: { status: InspectionComplianceStatus.COMPLIANT },
+      });
+
+      expect(props.startTasks).toHaveBeenCalledTimes(1);
+    });
+
     it('should not navigate or start tasks while the compliance result screen is not active yet', () => {
       const props = createProps({
         enableHybridVideo: false,
