@@ -18,6 +18,7 @@ export type ApiBusinessTaskName =
   | 'coverage_360'
   | 'iqa_compliance'
   | 'compliances'
+  | 'compliances_video'
   | 'human_in_the_loop';
 
 export interface ApiImageCompliancesDetails {
@@ -167,6 +168,10 @@ export interface ApiWarningLightsTaskPostComponent {
   status?: ApiTaskPostProgressStatus;
 }
 
+export interface ApiComplianceVideoTaskPostComponent {
+  status?: ApiTaskPostProgressStatus;
+}
+
 export interface ApiTasksComponent {
   damage_detection?: ApiDamageDetectionTaskPostComponent;
   wheel_analysis?: ApiWheelAnalysisTaskPostComponent;
@@ -175,4 +180,5 @@ export interface ApiTasksComponent {
   pricing?: ApiPricingTaskPostComponent;
   odometer?: ApiOdometerTaskPostComponent;
   warning_lights?: ApiWarningLightsTaskPostComponent;
+  compliances_video?: ApiComplianceVideoTaskPostComponent;
 }

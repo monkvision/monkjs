@@ -129,6 +129,23 @@
       "title": "Fahrzeugvideo abgeschlossen",
       "text": "Machen Sie als Nächstes ein paar Fotos, um Details festzuhalten und die Inspektion abzuschließen.",
       "button": "Fotoaufnahme starten"
+    },
+    "compliance": {
+      "checking": "Fahrzeugabdeckung wird überprüft…",
+      "result": {
+        "compliant": "Das Video deckt das gesamte Fahrzeug ab.",
+        "nonCompliant": "Einige Bereiche des Fahrzeugs wurden nicht erfasst: {{sectors}}",
+        "unknown": "Wir konnten die vollständige Abdeckung nicht rechtzeitig überprüfen.",
+        "continue": "Weiter"
+      },
+      "sectors": {
+        "front": "Vorne",
+        "frontRight": "Vorne rechts",
+        "rearRight": "Hinten rechts",
+        "rear": "Hinten",
+        "rearLeft": "Hinten links",
+        "frontLeft": "Vorne links"
+      }
     }
   },
   "orientationEnforcer": {

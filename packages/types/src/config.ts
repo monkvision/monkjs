@@ -1,9 +1,18 @@
 import { CameraResolution, CompressionOptions } from './camera';
 import { SightGuideline, SightTutorial, SteeringWheelPosition, VehicleType } from './sights';
 import { MonkPalette } from './theme';
-import { ComplianceOptions, MileageUnit, TaskName } from './state';
+import { ComplianceOptions, CoverageSector, MileageUnit, TaskName } from './state';
 import { DeviceOrientation } from './utils';
 import { CreateInspectionOptions, MonkApiPermission } from './api';
+
+/**
+ * Mapping used to resolve, for a given vehicle type, which Sight(s) should be used to take a picture of a given
+ * directional sector of the vehicle. Used as a fallback to fill in gaps left by an insufficient video coverage. Each
+ * sector can be mapped to a single Sight ID, or to an array of Sight IDs if several pictures are needed.
+ */
+export type MissingAngleSights = Partial<
+  Record<VehicleType, Partial<Record<CoverageSector, string[] | string>>>
+>;
 
 /**
  * The types of insepction capture workflow.
@@ -465,6 +474,21 @@ export type VideoCaptureAppConfig = SharedCaptureAppConfig &
          * @default false
          */
         enableHybridVideo?: false;
+        /**
+         * The default vehicle type used to resolve `missingAngleSights`, if no vehicle type is defined.
+         *
+         * @default VehicleType.SEDAN
+         */
+        defaultVehicleType?: VehicleType;
+        /**
+         * Mapping used to resolve which Sight should be used to take a picture of a vehicle sector that was not
+         * covered by the video, if the video compliance check comes back non-compliant. If not provided, or if no
+         * Sight is found for a non-covered sector, the user will not be asked to take additional pictures and the
+         * inspection tasks will be started directly.
+         *
+         * @default DEFAULT_MISSING_ANGLE_SIGHTS
+         */
+        missingAngleSights?: MissingAngleSights;
       }
     | ({
         /**
@@ -591,6 +615,14 @@ export type VideoCaptureAppConfig = SharedCaptureAppConfig &
          * Boolean indicating if vehicle type selection should be enabled if the vehicle type is not defined.
          */
         allowVehicleTypeSelection: boolean;
+        /**
+         * Mapping used to resolve which Sight should be used to take a picture of a vehicle sector that was not
+         * covered by the video, if the video compliance check comes back non-compliant. If not provided, or if no
+         * Sight is found for a non-covered sector, no additional Sight will be added to the capture list.
+         *
+         * @default DEFAULT_MISSING_ANGLE_SIGHTS
+         */
+        missingAngleSights?: MissingAngleSights;
       } & ComplianceOptions &
         Pick<
           PhotoCaptureAppConfig,

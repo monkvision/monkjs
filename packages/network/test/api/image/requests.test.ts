@@ -555,7 +555,7 @@ describe('Image requests', () => {
           strategy: 'upload_multipart_form_keys',
           file_key: 'image',
         },
-        tasks: [TaskName.DAMAGE_DETECTION],
+        tasks: [TaskName.COMPLIANCES_VIDEO, TaskName.DAMAGE_DETECTION],
         additional_data: {
           label: {
             'en': `Video Frame ${options.frameIndex}`,

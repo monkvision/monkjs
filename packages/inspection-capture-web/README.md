@@ -256,6 +256,8 @@ Props
 | enableBeautyShotExtraction  | `boolean`                       | Boolean indicating if beauty shot extraction should be enabled or not. When enabled, the best frames of the video will be extracted as beauty shots.                                                      |          | `true`                    |
 | showCloseVideoButton        | `boolean`                       | Boolean indicating if the close video button should be displayed in the HUD during the video recording.                                                                                                   |          | `false`                   |
 | onCloseVideo                | `() => void`                    | Callback called when the user clicks on the close video button.                                                                                                                                           |          |                           |
+| defaultVehicleType          | `VehicleType`                   | The default vehicle type used to resolve `missingAngleSights`, if no vehicle type is defined.                                                                                                             |          | `VehicleType.SEDAN`       |
+| missingAngleSights          | `MissingAngleSights`            | Mapping used to resolve which Sight should be used to take a picture of a vehicle sector that was not covered by the video, if the video compliance check comes back non-compliant.                       |          | `DEFAULT_MISSING_ANGLE_SIGHTS` |
 
 # DamageDisclosure
 

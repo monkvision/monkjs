@@ -14,10 +14,21 @@ function isHybridVideoProps(props: VideoCaptureProps): props is HybridVideoProps
  */
 export interface UseHybridVideoStateParams
   extends Pick<PreventExitListenerResult, 'allowRedirect'> {
+  /**
+   * The props of the parent VideoCapture component.
+   */
   props: VideoCaptureProps;
+  /**
+   * Callback called, in hybrid mode, once the PhotoCapture screen is complete.
+   */
+  onPhotoCaptureComplete?: () => void;
 }
 
-export function useHybridVideoState({ props, allowRedirect }: UseHybridVideoStateParams) {
+export function useHybridVideoState({
+  props,
+  allowRedirect,
+  onPhotoCaptureComplete,
+}: UseHybridVideoStateParams) {
   const enableHybridVideo = isHybridVideoProps(props);
   const {
     inspectionId,
@@ -63,7 +74,7 @@ export function useHybridVideoState({ props, allowRedirect }: UseHybridVideoStat
 
   const handlePhotoCaptureComplete = () => {
     allowRedirect();
-    props.onComplete?.();
+    onPhotoCaptureComplete?.();
   };
 
   const photoCaptureConfig = useMemo((): PhotoCaptureProps | null => {
@@ -117,6 +128,7 @@ export function useHybridVideoState({ props, allowRedirect }: UseHybridVideoStat
     startTasksOnComplete,
     lang,
     enforceOrientation,
+    onPhotoCaptureComplete,
   ]);
 
   return {

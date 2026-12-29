@@ -1,4 +1,4 @@
-import { VehicleType } from '@monkvision/types';
+import { CoverageSector, VehicleType } from '@monkvision/types';
 import { flatten } from '@monkvision/common';
 import { sights } from '@monkvision/sights';
 
@@ -6,6 +6,18 @@ export function getAllSightsByVehicleType(
   vehicleSights?: Partial<Record<VehicleType, string[]>>,
 ): string[] | undefined {
   return vehicleSights ? flatten(Object.values(vehicleSights)) : undefined;
+}
+
+export function getAllMissingAngleSightIds(
+  missingAngleSights?: Partial<
+    Record<VehicleType, Partial<Record<CoverageSector, string[] | string>>>
+  >,
+): string[] | undefined {
+  return missingAngleSights
+    ? Object.values(missingAngleSights).flatMap((sightsBySector) =>
+        Object.values(sightsBySector ?? {}).flat(),
+      )
+    : undefined;
 }
 
 export function isValidSightId(sightId: string): boolean {
@@ -27,9 +39,9 @@ export function getInvalidSightIdsMessage(
     return undefined;
   }
   const sightIds = Array.isArray(value) ? value : Object.keys(value);
-  const invalidIds = sightIds.filter((sightId) => !isValidSightId(sightId)).join(', ');
+  const invalidIds = sightIds.filter((sightId) => !isValidSightId(sightId));
   const plural = invalidIds.length > 1 ? 's' : '';
-  return `Invalid sight ID${plural} : ${invalidIds}`;
+  return `Invalid sight ID${plural} : ${invalidIds.join(', ')}`;
 }
 
 /**

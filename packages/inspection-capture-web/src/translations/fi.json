@@ -124,6 +124,23 @@
       "success": "Videon käsittely valmis!",
       "error": "Tapahtui virhe tarkastuksen lopetuksen yhteydessä. Tarkastuksen tunnus:",
       "done": "Valmis"
+    },
+    "compliance": {
+      "checking": "Tarkistetaan ajoneuvon kattavuutta…",
+      "result": {
+        "compliant": "Video kattaa koko ajoneuvon.",
+        "nonCompliant": "Joitakin ajoneuvon alueita ei kuvattu: {{sectors}}",
+        "unknown": "Emme pystyneet vahvistamaan täyttä kattavuutta ajoissa.",
+        "continue": "Jatka"
+      },
+      "sectors": {
+        "front": "Etuosa",
+        "frontRight": "Etuosa oikea",
+        "rearRight": "Takaosa oikea",
+        "rear": "Takaosa",
+        "rearLeft": "Takaosa vasen",
+        "frontLeft": "Etuosa vasen"
+      }
     }
   },
   "orientationEnforcer": {
